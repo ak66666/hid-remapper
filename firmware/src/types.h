@@ -39,7 +39,6 @@ enum class ConfigCommand : int8_t {
     UNPAIR_DEVICE = 30,
     LOCK_SESSION = 31,
 };
-};
 
 struct usage_def_t {
     uint8_t report_id;
