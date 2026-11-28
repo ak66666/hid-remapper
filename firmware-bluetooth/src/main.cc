@@ -1424,6 +1424,7 @@ static void bridge_uart_init() {
     }
     uart_irq_callback_user_data_set(bridge_uart, bridge_uart_isr, NULL);
     uart_irq_rx_enable(bridge_uart);
+    uart_bridge_send_frame(BridgeMsgType::SYNC_DEVICES, NULL, 0);
     LOG_INF("UART bridge initialized at %d baud", UART_BRIDGE_BAUD);
 }
 

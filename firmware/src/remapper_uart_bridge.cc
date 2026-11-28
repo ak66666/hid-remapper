@@ -65,7 +65,7 @@ static void uart_send_frame(BridgeMsgType type, const uint8_t* payload, uint16_t
     };
     uint8_t crc = bridge_crc8((const uint8_t*)&hdr.type, sizeof(hdr.type) + sizeof(hdr.len));
     for (uint16_t i = 0; i < len; i++) {
-        crc ^= payload[i];
+        crc ^= *(payload + i);
         for (uint8_t b = 0; b < 8; b++) {
             crc = (crc & 0x80) ? (uint8_t)((crc << 1) ^ 0x07) : (uint8_t)(crc << 1);
         }
@@ -75,6 +75,21 @@ static void uart_send_frame(BridgeMsgType type, const uint8_t* payload, uint16_t
         uart_write_blocking(BRIDGE_UART, payload, len);
     }
     uart_write_blocking(BRIDGE_UART, &crc, 1);
+}
+
+// Cache active device descriptors so nice!nano can request a replay on boot/reconnect
+struct cached_dev_t {
+    bool active;
+    uint16_t iface;
+    uint16_t frame_len;
+    uint8_t frame_buf[7 + 512];
+};
+
+#define MAX_CACHED_DEVS 16
+static cached_dev_t cached_devs[MAX_CACHED_DEVS];
+
+static void send_cached_dev(const cached_dev_t& dev) {
+    uart_send_frame(BridgeMsgType::DEV_CONNECTED, dev.frame_buf, dev.frame_len);
 }
 
 // 1 ms SOF timer required by Pico-PIO-USB when skip_alarm_pool = true
@@ -98,16 +113,30 @@ extern "C" void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t con
     uint8_t hub_port = (bus_info.hub_addr == 0) ? bus_info.rhport : bus_info.hub_port;
 
     uint16_t iface = make_interface_id(dev_addr, instance);
-
-    static uint8_t msg_buf[7 + 512];
     uint16_t copy_len = (desc_len > 512) ? 512 : desc_len;
-    memcpy(msg_buf + 0, &iface, 2);
-    memcpy(msg_buf + 2, &vid, 2);
-    memcpy(msg_buf + 4, &pid, 2);
-    *(msg_buf + 6) = hub_port;
-    memcpy(msg_buf + 7, desc_report, copy_len);
 
-    uart_send_frame(BridgeMsgType::DEV_CONNECTED, msg_buf, 7 + copy_len);
+    cached_dev_t* slot = nullptr;
+    for (int i = 0; i < MAX_CACHED_DEVS; i++) {
+        if ((cached_devs + i)->active && (cached_devs + i)->iface == iface) {
+            slot = cached_devs + i;
+            break;
+        }
+        if (!(cached_devs + i)->active && slot == nullptr) {
+            slot = cached_devs + i;
+        }
+    }
+
+    if (slot != nullptr) {
+        slot->active = true;
+        slot->iface = iface;
+        slot->frame_len = 7 + copy_len;
+        memcpy(slot->frame_buf + 0, &iface, 2);
+        memcpy(slot->frame_buf + 2, &vid, 2);
+        memcpy(slot->frame_buf + 4, &pid, 2);
+        *(slot->frame_buf + 6) = hub_port;
+        memcpy(slot->frame_buf + 7, desc_report, copy_len);
+        send_cached_dev(*slot);
+    }
 
     tuh_hid_receive_report(dev_addr, instance);
 }
@@ -116,6 +145,12 @@ extern "C" void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t instance) {
     led_pulse(150);
 
     uint16_t iface = make_interface_id(dev_addr, instance);
+    for (int i = 0; i < MAX_CACHED_DEVS; i++) {
+        if ((cached_devs + i)->active && (cached_devs + i)->iface == iface) {
+            (cached_devs + i)->active = false;
+            break;
+        }
+    }
     uart_send_frame(BridgeMsgType::DEV_DISCONNECTED, (const uint8_t*)&iface, sizeof(iface));
 }
 
@@ -135,7 +170,7 @@ extern "C" void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, u
     tuh_hid_receive_report(dev_addr, instance);
 }
 
-// Parse incoming OUT_REPORT / SET_FEATURE frames from nice!nano (for keyboard LEDs / rumble)
+// Parse incoming SYNC_DEVICES / OUT_REPORT / SET_FEATURE frames from nice!nano
 static void poll_uart_rx() {
     enum class RxState { MAGIC0, MAGIC1, TYPE, LEN0, LEN1, PAYLOAD, CRC };
     static RxState state = RxState::MAGIC0;
@@ -171,29 +206,37 @@ static void poll_uart_rx() {
                 }
                 break;
             case RxState::PAYLOAD:
-                payload[payload_pos++] = b;
+                *(payload + payload_pos++) = b;
                 if (payload_pos >= payload_len) state = RxState::CRC;
                 break;
             case RxState::CRC: {
                 uint8_t hdr_bytes[3] = { (uint8_t)msg_type, (uint8_t)(payload_len & 0xFF), (uint8_t)(payload_len >> 8) };
                 uint8_t crc = bridge_crc8(hdr_bytes, 3);
                 for (uint16_t i = 0; i < payload_len; i++) {
-                    crc ^= payload[i];
+                    crc ^= *(payload + i);
                     for (uint8_t bit = 0; bit < 8; bit++) {
                         crc = (crc & 0x80) ? (uint8_t)((crc << 1) ^ 0x07) : (uint8_t)(crc << 1);
                     }
                 }
-                if (crc == b && payload_len >= 3) {
-                    led_pulse(20);
-                    uint16_t iface;
-                    memcpy(&iface, payload + 0, 2);
-                    uint8_t dev_addr = (iface >> 4) & 0x0F;
-                    uint8_t instance = iface & 0x0F;
-                    uint8_t report_id = *(payload + 2);
-                    if (msg_type == BridgeMsgType::OUT_REPORT) {
-                        tuh_hid_send_report(dev_addr, instance, report_id, payload + 3, payload_len - 3);
-                    } else if (msg_type == BridgeMsgType::SET_FEATURE) {
-                        tuh_hid_set_report(dev_addr, instance, report_id, HID_REPORT_TYPE_FEATURE, payload + 3, payload_len - 3);
+                if (crc == b) {
+                    if (msg_type == BridgeMsgType::SYNC_DEVICES) {
+                        for (int i = 0; i < MAX_CACHED_DEVS; i++) {
+                            if ((cached_devs + i)->active) {
+                                send_cached_dev(*(cached_devs + i));
+                            }
+                        }
+                    } else if (payload_len >= 3) {
+                        led_pulse(20);
+                        uint16_t iface;
+                        memcpy(&iface, payload + 0, 2);
+                        uint8_t dev_addr = (iface >> 4) & 0x0F;
+                        uint8_t instance = iface & 0x0F;
+                        uint8_t report_id = *(payload + 2);
+                        if (msg_type == BridgeMsgType::OUT_REPORT) {
+                            tuh_hid_send_report(dev_addr, instance, report_id, payload + 3, payload_len - 3);
+                        } else if (msg_type == BridgeMsgType::SET_FEATURE) {
+                            tuh_hid_set_report(dev_addr, instance, report_id, HID_REPORT_TYPE_FEATURE, payload + 3, payload_len - 3);
+                        }
                     }
                 }
                 state = RxState::MAGIC0;

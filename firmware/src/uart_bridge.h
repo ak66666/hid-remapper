@@ -11,8 +11,9 @@ enum class BridgeMsgType : uint8_t {
     DEV_CONNECTED    = 0x01, // [uint16_t interface, uint16_t vid, uint16_t pid, uint8_t hub_port, uint8_t desc[]]
     DEV_DISCONNECTED = 0x02, // [uint16_t interface]
     INPUT_REPORT     = 0x03, // [uint16_t interface, uint8_t report_id, uint8_t data[]]
-    OUT_REPORT       = 0x04, // [uint16_t interface, uint8_t report_id, uint8_t data[]] (nRF52840 -> RP2040)
-    SET_FEATURE      = 0x05, // [uint16_t interface, uint8_t report_id, uint8_t data[]] (nRF52840 -> RP2040)
+    OUT_REPORT       = 0x04, // [uint16_t interface, uint8_t report_id, uint8_t data[]]
+    SET_FEATURE      = 0x05, // [uint16_t interface, uint8_t report_id, uint8_t data[]]
+    SYNC_DEVICES     = 0x06, // [] (nRF52840 -> RP2040: re-send DEV_CONNECTED for all active devices)
 };
 
 struct __attribute__((packed)) bridge_header_t {
