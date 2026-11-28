@@ -9,8 +9,8 @@ This fork extends the `nice!nano` (nRF52840) Bluetooth build and web configurato
 ### 1. Optional Configuration Password Protection
 - Protects device configuration writes (`Save to device`), Bluetooth pairing/unpairing, and firmware flashing behind an optional user-defined password stored in non-volatile flash (`remapper/auth`).
 - **Read-Only Access While Locked:** Loading existing mappings (`Load from device`), monitoring live HID inputs, and viewing paired Bluetooth devices remain accessible without unlocking.
-- **Session Unlock:** Entering the password in the web configurator unlocks write operations for the current USB connection; unplugging or resetting the device automatically re-locks it.
-- Supports setting, changing, and removing the password directly from the **Actions** tab in the web configurator.
+- **Session Unlock & Locking:** Entering the password in the web configurator unlocks write operations for the current USB connection. The device automatically re-locks when unplugged or reset, or you can manually re-lock it anytime using the **Lock device** button in the **Actions** tab.
+- Supports setting, changing, manually locking, and removing the password directly from the **Actions** tab in the web configurator.
 
 ### 2. Paired Bluetooth Devices Manager
 - Displays all bonded Bluetooth LE HID devices (`index`, `MAC address`, `address type`, and live `Connected` / `Disconnected` status) in the **Actions** tab.
