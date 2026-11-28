@@ -1029,6 +1029,11 @@ void handle_set_report1(uint8_t report_id, uint8_t const* buffer, uint16_t bufsi
                     last_config_command = ConfigCommand::GET_AUTH_STATUS;
                     break;
                 }
+                case ConfigCommand::LOCK_SESSION: {
+                    reset_auth_session();
+                    last_config_command = ConfigCommand::GET_AUTH_STATUS;
+                    break;
+                }
                 case ConfigCommand::SET_PASSWORD: {
                     if (!is_config_authorized()) {
                         last_config_command = ConfigCommand::INVALID_COMMAND;

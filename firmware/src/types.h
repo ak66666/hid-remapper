@@ -37,6 +37,8 @@ enum class ConfigCommand : int8_t {
     SET_PASSWORD = 28,
     GET_BONDED_DEVICES = 29,
     UNPAIR_DEVICE = 30,
+    LOCK_SESSION = 31,
+};
 };
 
 struct usage_def_t {

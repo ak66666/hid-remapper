@@ -1,4 +1,4 @@
-  import crc32 from './crc.js';
+import crc32 from './crc.js';
 import usages from './usages.js';
 import examples from './examples.js';
 
@@ -66,6 +66,8 @@ const UNLOCK_SESSION = 27;
 const SET_PASSWORD = 28;
 const GET_BONDED_DEVICES = 29;
 const UNPAIR_DEVICE = 30;
+const LOCK_SESSION = 31;
+
 
 let bonded_devices = [];
 
@@ -237,6 +239,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     document.getElementById("set_password_btn").addEventListener("click", set_device_password);
     document.getElementById("remove_password_btn").addEventListener("click", remove_device_password);
+    document.getElementById("lock_device_btn").addEventListener("click", lock_device);
     document.getElementById("refresh_bonded_devices").addEventListener("click", load_bonded_devices);
 
     if ("hid" in navigator) {
@@ -1693,6 +1696,7 @@ async function refresh_auth_status() {
 function update_auth_ui() {
     const banner = document.getElementById("auth_banner");
     const pw_card = document.getElementById("password_protection_container");
+    const lock_btn = document.getElementById("lock_device_btn");
     const remove_btn = document.getElementById("remove_password_btn");
 
     if (device == null) {
@@ -1704,6 +1708,7 @@ function update_auth_ui() {
     const locked = auth_state.password_enabled && !auth_state.session_unlocked;
     banner.classList.toggle("d-none", !locked);
     pw_card.classList.toggle("d-none", locked);
+    lock_btn.classList.toggle("d-none", !auth_state.password_enabled || locked);
     remove_btn.classList.toggle("d-none", !auth_state.password_enabled);
     
     render_bonded_devices();
@@ -1792,6 +1797,25 @@ async function remove_device_password() {
     busy = false;
 }
 
+async function lock_device() {
+    if (device == null || busy) {
+        return;
+    }
+
+    busy = true;
+    clear_error();
+    try {
+        await send_feature_command(LOCK_SESSION);
+        const [pw_enabled, unlocked] = await read_config_feature([UINT8, UINT8]);
+        auth_state.password_enabled = (pw_enabled !== 0);
+        auth_state.session_unlocked = (unlocked !== 0);
+        update_auth_ui();
+        device_buttons_set_disabled_state(false);
+    } catch (e) {
+        display_error(e);
+    }
+    busy = false;
+}
 
 function bluetooth_buttons_set_visibility(visible) {
     document.getElementById("pair_new_device_container").classList.toggle("d-none", !visible);
