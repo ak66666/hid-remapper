@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - password_protection
+    paths-ignore:
+      - 'custom-boards/**'
   workflow_dispatch:
 
 permissions:
