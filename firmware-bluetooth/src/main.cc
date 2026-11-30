@@ -719,6 +719,7 @@ static uint8_t hogp_notify_cb(struct bt_hogp* hogp, struct bt_hogp_rep_info* rep
     if (scanning) {
         scanning = false;  // more reports can come in before we actually stop scanning; there's probably a scenario where this causes trouble though
         k_work_submit(&scan_stop_work);
+    }
 
     static struct report_type buf;
     buf.interface = hogp_index(hogp) << 8;
