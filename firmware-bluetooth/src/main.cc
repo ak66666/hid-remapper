@@ -719,9 +719,6 @@ static uint8_t hogp_notify_cb(struct bt_hogp* hogp, struct bt_hogp_rep_info* rep
     if (scanning) {
         scanning = false;  // more reports can come in before we actually stop scanning; there's probably a scenario where this causes trouble though
         k_work_submit(&scan_stop_work);
-    } else {
-        k_work_reschedule(&scan_start_work, K_MSEC(SCAN_DELAY_MS));
-    }
 
     static struct report_type buf;
     buf.interface = hogp_index(hogp) << 8;
@@ -797,6 +794,8 @@ static void hogp_ready_work_fn(struct k_work* work) {
         }
 
         CHK(bt_hogp_map_read(item.hogp, hogp_map_read_cb, 0, K_NO_WAIT));
+        k_work_reschedule(&scan_start_work, K_MSEC(SCAN_DELAY_MS));
+
     }
 }
 static K_WORK_DEFINE(hogp_ready_work, hogp_ready_work_fn);
