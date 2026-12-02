@@ -408,11 +408,12 @@ enum {
 #define EPNUM_HID_OUT 0x81
 #define EPNUM_HID_CFG 0x82
 
-static uint8_t const desc_configuration[] = {
+static uint8_t desc_configuration[] = {
     TUD_CONFIG_DESCRIPTOR(1, ITF_NUM_TOTAL, 0, CONFIG_TOTAL_LEN, 0x00, 100),
-    TUD_HID_DESCRIPTOR(ITF_NUM_HID_OUT, 0, HID_ITF_PROTOCOL_NONE, sizeof(our_descriptors[0].descriptor), EPNUM_HID_OUT, 64, 1),
+    TUD_HID_DESCRIPTOR(ITF_NUM_HID_OUT, 0, HID_ITF_PROTOCOL_NONE, 0, EPNUM_HID_OUT, 64, 1),
     TUD_HID_DESCRIPTOR(ITF_NUM_HID_CFG, 0, HID_ITF_PROTOCOL_NONE, config_report_descriptor_length, EPNUM_HID_CFG, 64, 1),
 };
+
 
 static tusb_desc_device_t desc_device = {
     .bLength = sizeof(tusb_desc_device_t),
@@ -466,16 +467,44 @@ extern "C" uint16_t tud_hid_get_report_cb(uint8_t instance, uint8_t report_id, h
 
 extern "C" void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id, hid_report_type_t report_type, uint8_t const* buffer, uint16_t bufsize) {
     (void) report_type;
-    if (instance == 0 && set_report0_synchronous(report_id)) {
-        handle_set_report0(report_id, buffer, bufsize);
+    if (instance == 0) {
+        if (set_report0_synchronous(report_id)) {
+            handle_set_report0(report_id, buffer, bufsize);
+            return;
+        }
+        queued_set_report_t item;
+        item.interface = instance;
+        item.report_id = report_id;
+        item.len = MIN(bufsize, sizeof(item.data));
+        memcpy(item.data, buffer, item.len);
+        xQueueSend(set_report_q, &item, 0);
         return;
     }
-    queued_set_report_t item;
-    item.interface = instance;
-    item.report_id = report_id;
-    item.len = MIN(bufsize, sizeof(item.data));
-    memcpy(item.data, buffer, item.len);
-    xQueueSend(set_report_q, &item, 0);
+    if (instance == 1 && report_id == REPORT_ID_CONFIG && bufsize >= CONFIG_SIZE) {
+        set_feature_t* req = (set_feature_t*) buffer;
+        // Defer flash/BLE commands to app_main loop; execute read/config commands immediately
+        if (req->command == ConfigCommand::PERSIST_CONFIG ||
+            req->command == ConfigCommand::PAIR_NEW_DEVICE ||
+            req->command == ConfigCommand::CLEAR_BONDS ||
+            req->command == ConfigCommand::UNPAIR_DEVICE) {
+            queued_set_report_t item;
+            item.interface = instance;
+            item.report_id = report_id;
+            item.len = MIN(bufsize, sizeof(item.data));
+            memcpy(item.data, buffer, item.len);
+            xQueueSend(set_report_q, &item, 0);
+        } else {
+            handle_set_report1(report_id, buffer, bufsize);
+            uint8_t tmp[64];
+            uint16_t rlen = handle_get_report1(REPORT_ID_CONFIG, tmp, sizeof(tmp));
+            if (rlen > 0) {
+                xSemaphoreTake(get_report_mutex, portMAX_DELAY);
+                get_report_response_ready = true;
+                memcpy(get_report_buf, tmp, sizeof(get_report_buf));
+                xSemaphoreGive(get_report_mutex);
+            }
+        }
+    }
 }
 
 extern "C" void tud_umount_cb(void) {
@@ -517,6 +546,11 @@ extern "C" void app_main(void) {
         .external_phy = false,
         .configuration_descriptor = desc_configuration,
     };
+
+    uint16_t out_desc_len = our_descriptor->descriptor_length;
+    desc_configuration[16] = out_desc_len & 0xFF;
+    desc_configuration[17] = (out_desc_len >> 8) & 0xFF;
+
     ESP_ERROR_CHECK(tinyusb_driver_install(&tusb_cfg));
 
     ESP_ERROR_CHECK(esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT));
