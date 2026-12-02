@@ -11,7 +11,6 @@ idf_component_register(
         "${SHARED_SRC_DIR}/globals.cc"
         "${SHARED_SRC_DIR}/quirks.cc"
         "${SHARED_SRC_DIR}/interval_override.cc"
-        "${SHARED_SRC_DIR}/tick.cc"
     INCLUDE_DIRS
         "."
         "${SHARED_SRC_DIR}"
