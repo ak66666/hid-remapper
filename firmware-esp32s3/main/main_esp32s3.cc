@@ -547,9 +547,12 @@ extern "C" void app_main(void) {
         .configuration_descriptor = desc_configuration,
     };
 
+    // TUD_CONFIG_DESCRIPTOR (9 bytes: 0..8)
+    // Interface 0 Descriptor (9 bytes: 9..17)
+    // Interface 0 HID Descriptor (9 bytes: 18..26 -> wDescriptorLength is bytes 25..26)
     uint16_t out_desc_len = our_descriptor->descriptor_length;
-    desc_configuration[16] = out_desc_len & 0xFF;
-    desc_configuration[17] = (out_desc_len >> 8) & 0xFF;
+    desc_configuration[25] = out_desc_len & 0xFF;
+    desc_configuration[26] = (out_desc_len >> 8) & 0xFF;
 
     ESP_ERROR_CHECK(tinyusb_driver_install(&tusb_cfg));
 
