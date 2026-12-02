@@ -31,4 +31,5 @@ target_compile_definitions(${COMPONENT_LIB} PRIVATE
 target_compile_options(${COMPONENT_LIB} PRIVATE
     -std=gnu++17
     -Wno-missing-field-initializers
+    -Wno-narrowing
 )

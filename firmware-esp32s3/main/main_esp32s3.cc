@@ -9,6 +9,13 @@
 #include "esp_gap_ble_api.h"
 #include "esp_gatt_defs.h"
 #include "esp_gattc_api.h"
+
+#include "tinyusb.h"
+#include "class/hid/hid_device.h"
+#undef HID_USAGE_CONSUMER_CONTROL
+
+#include "esp_hidh.h"
+#include "esp_hidh_gattc.h"
 #include "esp_hidh.h"
 #include "esp_hidh_gattc.h"
 #include "esp_log.h"
@@ -20,8 +27,6 @@
 #include "freertos/task.h"
 #include "nvs.h"
 #include "nvs_flash.h"
-#include "tinyusb.h"
-#include "class/hid/hid_device.h"
 
 #include "config.h"
 #include "descriptor_parser.h"
@@ -279,7 +284,7 @@ static void hidh_callback(void* handler_args, esp_event_base_t base, int32_t id,
 
                     size_t map_len = 0;
                     uint8_t* map_data = nullptr;
-                    esp_hidh_dev_report_map_get(param->open.dev, &map_data, &map_len);
+                    esp_hidh_dev_report_maps_get(param->open.dev, &map_data, &map_len);
 
                     static queued_descriptor_t desc;
                     desc.interface = (uint16_t) (slot << 8);
