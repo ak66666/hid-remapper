@@ -35,6 +35,8 @@
 #include "platform.h"
 #include "remapper.h"
 
+#include "st7735_status.h"
+
 static const char* TAG = "remapper_s3";
 
 // LILYGO T-Dongle-S3 onboard boot button is GPIO 0
@@ -278,6 +280,7 @@ static void hidh_callback(void* handler_args, esp_event_base_t base, int32_t id,
         case ESP_HIDH_OPEN_EVENT: {
             if (param->open.status == ESP_OK) {
                 const uint8_t* bda = esp_hidh_dev_bda_get(param->open.dev);
+		esp_ble_set_encryption((uint8_t*) bda, ESP_BLE_SEC_ENCRYPT_NO_MITM);
                 int slot = find_or_alloc_slot(bda);
                 if (slot >= 0) {
                     ble_slots[slot].active = true;
@@ -391,7 +394,6 @@ static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* p
                 if (is_bonded || (!peers_only && has_hids)) {
                     esp_ble_gap_stop_scanning();
                     scanning = false;
-                    esp_ble_set_encryption(param->scan_rst.bda, ESP_BLE_SEC_ENCRYPT_NO_MITM);
                     esp_hidh_dev_open(param->scan_rst.bda, ESP_HID_TRANSPORT_BLE, param->scan_rst.ble_addr_type);
                 }
             } else if (param->scan_rst.search_evt == ESP_GAP_SEARCH_INQ_CMPL_EVT) {
@@ -415,6 +417,8 @@ static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* p
             break;
     }
 }
+
+
 enum {
     ITF_NUM_HID_OUT = 0,
     ITF_NUM_HID_CFG = 1,
@@ -601,6 +605,7 @@ extern "C" void app_main(void) {
         .event_stack_size = 4096,
         .callback_arg = nullptr,
     };
+    ESP_ERROR_CHECK(esp_ble_gattc_register_callback(esp_hidh_gattc_event_handler));
     ESP_ERROR_CHECK(esp_hidh_init(&hidh_cfg));
 
     parse_our_descriptor();
@@ -628,6 +633,12 @@ extern "C" void app_main(void) {
     uint64_t last_tick_us = get_time();
 
     while (true) {
+	int conn_count = 0;
+	for (int i = 0; i < MAX_BLE_CONNS; i++) {
+	    if (ble_slots[i].active) conn_count++;
+	}
+	lcd_show_status(!peers_only && scanning, conn_count);
+
         while (xQueueReceive(report_q, &in_rep, 0) == pdTRUE) {
             handle_received_report(in_rep.data, in_rep.len, in_rep.interface, in_rep.report_id);
         }
