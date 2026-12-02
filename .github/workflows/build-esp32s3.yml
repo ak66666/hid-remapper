@@ -1,0 +1,57 @@
+name: Build ESP32-S3 Firmware (T-Dongle-S3)
+
+on:
+  push:
+    branches:
+      - password_protection
+    paths:
+      - 'firmware-esp32s3/**'
+      - 'firmware/src/**'
+      - '.github/workflows/build-esp32s3.yml'
+    paths-ignore:
+      - 'custom-boards/**'
+  workflow_dispatch:
+
+jobs:
+  build-esp32s3:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v5.3
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Cache ESP-IDF managed components
+        uses: actions/cache@v4
+        with:
+          path: |
+            firmware-esp32s3/managed_components
+          key: esp32s3-components-${{ hashFiles('firmware-esp32s3/main/idf_component.yml') }}
+
+      - name: Build ESP32-S3 firmware
+        working-directory: firmware-esp32s3
+        run: |
+          idf.py set-target esp32s3
+          idf.py build
+          esptool.py --chip esp32s3 merge_bin \
+            -o build/hid_remapper_esp32s3_merged.bin \
+            --flash_mode dio \
+            --flash_freq 80m \
+            --flash_size 16MB \
+            0x0 build/bootloader/bootloader.bin \
+            0x8000 build/partition_table/partition-table.bin \
+            0x10000 build/hid_remapper_esp32s3.bin
+
+      - name: Upload ESP32-S3 firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: remapper-esp32s3-bin
+          path: |
+            firmware-esp32s3/build/hid_remapper_esp32s3_merged.bin
+            firmware-esp32s3/build/hid_remapper_esp32s3.bin
+            firmware-esp32s3/build/bootloader/bootloader.bin
+            firmware-esp32s3/build/partition_table/partition-table.bin
+          if-no-files-found: error
