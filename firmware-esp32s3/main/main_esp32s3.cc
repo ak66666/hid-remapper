@@ -341,7 +341,7 @@ static void hidh_callback(void* handler_args, esp_event_base_t base, int32_t id,
 }
 
 static bool adv_is_hid_device(uint8_t* adv_data, uint8_t adv_len) {
-    const uint8_t uuid_types[2] = { ESP_BLE_AD_TYPE_16SRV_CMPL, ESP_BLE_AD_TYPE_16SRV_PART };
+    const esp_ble_adv_data_type uuid_types[2] = { ESP_BLE_AD_TYPE_16SRV_CMPL, ESP_BLE_AD_TYPE_16SRV_PART };
     for (uint8_t t = 0; t < 2; t++) {
         uint8_t len = 0;
         uint8_t* data = esp_ble_resolve_adv_data_by_type(adv_data, adv_len, uuid_types[t], &len);
