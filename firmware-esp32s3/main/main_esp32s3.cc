@@ -320,24 +320,35 @@ static void hidh_callback(void* handler_args, esp_event_base_t base, int32_t id,
     }
 }
 
-static bool adv_is_hid_device(uint8_t* adv_data, uint8_t adv_len) {
-    const esp_ble_adv_data_type uuid_types[2] = { ESP_BLE_AD_TYPE_16SRV_CMPL, ESP_BLE_AD_TYPE_16SRV_PART };
-    for (uint8_t t = 0; t < 2; t++) {
-        uint8_t len = 0;
-        uint8_t* data = esp_ble_resolve_adv_data_by_type(adv_data, adv_len, uuid_types[t], &len);
-        if (data != nullptr) {
-            for (uint8_t i = 0; i + 1 < len; i += 2) {
-                uint16_t uuid16 = *(data + i) | (*(data + i + 1) << 8);
-                if (uuid16 == ESP_GATT_UUID_HID_SVC) return true;
+static bool check_ltv_is_hid(const uint8_t* buf, uint8_t len) {
+    uint8_t pos = 0;
+    while (pos + 1 < len) {
+        uint8_t field_len = *(buf + pos);
+        if (field_len == 0 || pos + field_len >= len) break;
+        uint8_t ad_type = *(buf + pos + 1);
+        const uint8_t* val = buf + pos + 2;
+        uint8_t val_len = field_len - 1;
+
+        // 0x02 = 16-bit Service UUIDs (Incomplete), 0x03 = 16-bit Service UUIDs (Complete)
+        if ((ad_type == 0x02 || ad_type == 0x03) && val_len >= 2) {
+            for (uint8_t i = 0; i + 1 < val_len; i += 2) {
+                uint16_t uuid16 = *(val + i) | (*(val + i + 1) << 8);
+                if (uuid16 == 0x1812) return true; // HID Service UUID
             }
         }
+        // 0x19 = Appearance (0x03C0..0x03FF = HID Keyboard/Mouse/Joystick/Gamepad)
+        if (ad_type == 0x19 && val_len >= 2) {
+            uint16_t appearance = *(val + 0) | (*(val + 1) << 8);
+            if ((appearance & 0xFFC0) == 0x03C0) return true;
+        }
+        pos += field_len + 1;
     }
-    uint8_t app_len = 0;
-    uint8_t* app_data = esp_ble_resolve_adv_data_by_type(adv_data, adv_len, ESP_BLE_AD_TYPE_APPEARANCE, &app_len);
-    if (app_data != nullptr && app_len >= 2) {
-        uint16_t appearance = *(app_data + 0) | (*(app_data + 1) << 8);
-        if ((appearance & 0xFFC0) == 0x03C0) return true;
-    }
+    return false;
+}
+
+static bool adv_is_hid_device(const uint8_t* ble_adv, uint8_t adv_len, uint8_t scan_rsp_len) {
+    if (check_ltv_is_hid(ble_adv, adv_len)) return true;
+    if (scan_rsp_len > 0 && check_ltv_is_hid(ble_adv + adv_len, scan_rsp_len)) return true;
     return false;
 }
 
@@ -375,7 +386,10 @@ static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* p
                     }
                 }
                 uint8_t total_adv_len = param->scan_rst.adv_data_len + param->scan_rst.scan_rsp_len;
-                bool has_hids = adv_is_hid_device(param->scan_rst.ble_adv, total_adv_len);
+                bool has_hids = adv_is_hid_device(
+                    param->scan_rst.ble_adv,
+                    param->scan_rst.adv_data_len,
+                    param->scan_rst.scan_rsp_len);
 
                 if (!pending_connect && (is_bonded || (!peers_only && has_hids))) {
                     memcpy(pending_connect_bda, param->scan_rst.bda, 6);
