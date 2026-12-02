@@ -282,20 +282,22 @@ static void hidh_callback(void* handler_args, esp_event_base_t base, int32_t id,
                     memcpy(ble_slots[slot].bda, bda, 6);
                     ble_slots[slot].hid_dev = param->open.dev;
 
-                    size_t map_len = 0;
-                    uint8_t* map_data = nullptr;
-                    esp_hidh_dev_report_maps_get(param->open.dev, &map_data, &map_len);
+                    size_t num_maps = 0;
+                    esp_hid_raw_report_map_t* maps = nullptr;
+                    esp_hidh_dev_report_maps_get(param->open.dev, &num_maps, &maps);
 
                     static queued_descriptor_t desc;
                     desc.interface = (uint16_t) (slot << 8);
                     desc.hub_port = 0;
                     desc.vid = esp_hidh_dev_vendor_id_get(param->open.dev);
                     desc.pid = esp_hidh_dev_product_id_get(param->open.dev);
-                    desc.size = (map_len > sizeof(desc.data)) ? sizeof(desc.data) : map_len;
-                    if (map_data != nullptr && desc.size > 0) {
-                        memcpy(desc.data, map_data, desc.size);
+                    desc.size = 0;
+                    if (maps != nullptr && num_maps > 0 && maps[0].data != nullptr && maps[0].len > 0) {
+                        desc.size = (maps[0].len > sizeof(desc.data)) ? sizeof(desc.data) : maps[0].len;
+                        memcpy(desc.data, maps[0].data, desc.size);
                     }
                     xQueueSend(descriptor_q, &desc, 0);
+
                     bonds_changed_pending = true;
                 }
             }
