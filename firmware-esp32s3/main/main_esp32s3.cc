@@ -482,9 +482,7 @@ extern "C" void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id, hid_r
     }
     if (instance == 1 && report_id == REPORT_ID_CONFIG && bufsize >= CONFIG_SIZE) {
         set_feature_t* req = (set_feature_t*) buffer;
-        // Defer flash/BLE commands to app_main loop; execute read/config commands immediately
-        if (req->command == ConfigCommand::PERSIST_CONFIG ||
-            req->command == ConfigCommand::PAIR_NEW_DEVICE ||
+        if (req->command == ConfigCommand::PAIR_NEW_DEVICE ||
             req->command == ConfigCommand::CLEAR_BONDS ||
             req->command == ConfigCommand::UNPAIR_DEVICE) {
             queued_set_report_t item;
@@ -495,6 +493,10 @@ extern "C" void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id, hid_r
             xQueueSend(set_report_q, &item, 0);
         } else {
             handle_set_report1(report_id, buffer, bufsize);
+            if (need_to_persist_config) {
+                persist_config_return_code = persist_config();
+                need_to_persist_config = false;
+            }
             uint8_t tmp[64];
             uint16_t rlen = handle_get_report1(REPORT_ID_CONFIG, tmp, sizeof(tmp));
             if (rlen > 0) {
