@@ -6,7 +6,6 @@ on:
       - password_protection
     paths-ignore:
       - 'custom-boards/**'
-      - 'firmware-esp32s3/**'
   workflow_dispatch:
 
 permissions:
