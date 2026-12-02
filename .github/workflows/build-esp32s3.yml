@@ -4,10 +4,6 @@ on:
   push:
     branches:
       - password_protection
-    paths:
-      - 'firmware-esp32s3/**'
-      - 'firmware/src/**'
-      - '.github/workflows/build-esp32s3.yml'
     paths-ignore:
       - 'custom-boards/**'
   workflow_dispatch:
