@@ -1,6 +1,6 @@
 const examples = [
     {
-        'description': 'map caps lock to control',
+        'description': 'space-fn: Space when held acts a a layer in which number row becomes Fn keys, other keys control cursor navigation, text editing and mouse buttons.',
         'config': {
     "version": 18,
     "unmapped_passthrough_layers": [
