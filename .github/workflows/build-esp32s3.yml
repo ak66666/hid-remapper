@@ -6,7 +6,6 @@ on:
       - password_protection
     paths-ignore:
       - 'custom-boards/**'
-      - 'firmware-bluetooth/**'
   workflow_dispatch:
 
 jobs:
@@ -31,7 +30,7 @@ jobs:
       - name: Build ESP32-S3 firmware
         working-directory: firmware-esp32s3
         run: |
-	  . $IDF_PATH/export.sh
+          . $IDF_PATH/export.sh
           idf.py set-target esp32s3
           idf.py build
           esptool.py --chip esp32s3 merge_bin \
