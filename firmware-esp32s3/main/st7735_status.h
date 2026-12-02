@@ -170,18 +170,20 @@ static void lcd_init() {
     lcd_fill_rect(0, 0, LCD_W, LCD_H, 0x03E0);
 }
 
-static void lcd_show_status(bool pairing, int connected_count) {
+static void lcd_show_status(bool pairing, int connected_count, uint32_t adv_cnt, uint32_t hid_cnt, const char* note) {
     if (lcd_spi == nullptr) return;
-    static int last_state = -1;
-    int state_key = (pairing ? 100 : 0) + connected_count;
-    if (state_key == last_state) return;
-    last_state = state_key;
+    static uint32_t last_hash = 0xFFFFFFFF;
+    uint32_t hash = (pairing ? 0x80000000u : 0u) ^ ((uint32_t)connected_count << 24) ^ (adv_cnt << 8) ^ hid_cnt ^ (uint32_t)note[0];
+    if (hash == last_hash) return;
+    last_hash = hash;
 
-    uint16_t bg = pairing ? 0x001F : 0x03E0; // Blue for BT Pairing, Green for Operational
+    uint16_t bg = pairing ? 0x001F : 0x03E0;
     lcd_fill_rect(0, 0, LCD_W, LCD_H, bg);
     if (pairing) {
-        lcd_draw_text_2x(8, 16, "BT Pairing", 0xFFFF, bg);
-        lcd_draw_text_2x(8, 44, "Scanning...", 0xFFE0, bg);
+        lcd_draw_text_2x(6, 12, note, 0xFFFF, bg);
+        char line2[24];
+        snprintf(line2, sizeof(line2), "A:%lu H:%lu", (unsigned long)adv_cnt, (unsigned long)hid_cnt);
+        lcd_draw_text_2x(6, 44, line2, 0xFFE0, bg);
     } else {
         lcd_draw_text_2x(8, 16, "Operational", 0xFFFF, bg);
         char line2[20];
@@ -189,3 +191,4 @@ static void lcd_show_status(bool pairing, int connected_count) {
         lcd_draw_text_2x(8, 44, line2, 0xFFFF, bg);
     }
 }
+
