@@ -182,10 +182,12 @@ static void load_persisted_nvs() {
 }
 
 static void start_ble_scan(uint32_t duration_sec) {
-    if (!scanning) {
-        scanning = true;
-        esp_ble_gap_start_scanning(duration_sec);
+    if (scanning) {
+        esp_ble_gap_stop_scanning();
+        scanning = false;
     }
+    scanning = true;
+    esp_ble_gap_start_scanning(duration_sec);
 }
 
 void pair_new_device() {
@@ -338,6 +340,31 @@ static void hidh_callback(void* handler_args, esp_event_base_t base, int32_t id,
     }
 }
 
+static bool adv_is_hid_device(uint8_t* adv_data, uint8_t adv_len) {
+    const uint8_t uuid_types[2] = { ESP_BLE_AD_TYPE_16SRV_CMPL, ESP_BLE_AD_TYPE_16SRV_PART };
+    for (uint8_t t = 0; t < 2; t++) {
+        uint8_t len = 0;
+        uint8_t* data = esp_ble_resolve_adv_data_by_type(adv_data, adv_len, uuid_types[t], &len);
+        if (data != nullptr) {
+            for (uint8_t i = 0; i + 1 < len; i += 2) {
+                uint16_t uuid16 = *(data + i) | (*(data + i + 1) << 8);
+                if (uuid16 == ESP_GATT_UUID_HID_SVC) {
+                    return true;
+                }
+            }
+        }
+    }
+    uint8_t app_len = 0;
+    uint8_t* app_data = esp_ble_resolve_adv_data_by_type(adv_data, adv_len, ESP_BLE_AD_TYPE_APPEARANCE, &app_len);
+    if (app_data != nullptr && app_len >= 2) {
+        uint16_t appearance = *(app_data + 0) | (*(app_data + 1) << 8);
+        if ((appearance & 0xFFC0) == 0x03C0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* param) {
     switch (event) {
         case ESP_GAP_BLE_SCAN_RESULT_EVT: {
@@ -349,7 +376,7 @@ static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* p
                     if (list != nullptr) {
                         esp_ble_get_bond_device_list(&dev_num, list);
                         for (int i = 0; i < dev_num; i++) {
-                            if (memcmp(list[i].bd_addr, param->scan_rst.bda, 6) == 0) {
+                            if (memcmp((list + i)->bd_addr, param->scan_rst.bda, 6) == 0) {
                                 is_bonded = true;
                                 break;
                             }
@@ -358,31 +385,21 @@ static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* p
                     }
                 }
 
-                uint8_t uuid_len = 0;
-                uint8_t* uuid_data = esp_ble_resolve_adv_data_by_type(
-                    param->scan_rst.ble_adv,
-                    param->scan_rst.adv_data_len + param->scan_rst.scan_rsp_len,
-                    ESP_BLE_AD_TYPE_16SRV_CMPL,
-                    &uuid_len);
-
-                bool has_hids = false;
-                if (uuid_data != nullptr) {
-                    for (uint8_t i = 0; i + 1 < uuid_len; i += 2) {
-                        uint16_t uuid16 = uuid_data[i] | (uuid_data[i + 1] << 8);
-                        if (uuid16 == ESP_GATT_UUID_HID_SVC) {
-                            has_hids = true;
-                            break;
-                        }
-                    }
-                }
+                uint8_t total_adv_len = param->scan_rst.adv_data_len + param->scan_rst.scan_rsp_len;
+                bool has_hids = adv_is_hid_device(param->scan_rst.ble_adv, total_adv_len);
 
                 if (is_bonded || (!peers_only && has_hids)) {
                     esp_ble_gap_stop_scanning();
                     scanning = false;
+                    esp_ble_set_encryption(param->scan_rst.bda, ESP_BLE_SEC_ENCRYPT_NO_MITM);
                     esp_hidh_dev_open(param->scan_rst.bda, ESP_HID_TRANSPORT_BLE, param->scan_rst.ble_addr_type);
                 }
             } else if (param->scan_rst.search_evt == ESP_GAP_SEARCH_INQ_CMPL_EVT) {
                 scanning = false;
+                if (!peers_only) {
+                    peers_only = true;
+                    start_ble_scan(0);
+                }
             }
             break;
         }
@@ -565,7 +582,9 @@ extern "C" void app_main(void) {
     ESP_ERROR_CHECK(esp_bluedroid_init());
     ESP_ERROR_CHECK(esp_bluedroid_enable());
 
-    esp_ble_auth_req_t auth_req = ESP_LE_AUTH_REQ_SC_MITM_BOND;
+    //esp_ble_auth_req_t auth_req = ESP_LE_AUTH_REQ_SC_MITM_BOND;
+    esp_ble_auth_req_t auth_req = ESP_LE_AUTH_BOND;
+
     esp_ble_io_cap_t iocap = ESP_IO_CAP_NONE;
     uint8_t key_size = 16;
     uint8_t init_key = ESP_BLE_ENC_KEY_MASK | ESP_BLE_ID_KEY_MASK;
