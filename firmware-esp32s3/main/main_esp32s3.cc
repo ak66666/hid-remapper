@@ -503,6 +503,15 @@ static bool do_send_report(uint8_t interface, const uint8_t* report_with_id, uin
     return tud_hid_n_report(interface, report_with_id[0], report_with_id + 1, len - 1);
 }
 
+static void gattc_callback(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t* param) {
+    if (event == ESP_GATTC_OPEN_EVT && param->open.status == ESP_GATT_OK) {
+        snprintf(last_ble_note, sizeof(last_ble_note), "Encrypting...");
+        esp_ble_set_encryption(param->open.remote_bda, ESP_BLE_SEC_ENCRYPT_NO_MITM);
+    }
+    esp_hidh_gattc_event_handler(event, gattc_if, param);
+}
+
+
 extern "C" void app_main(void) {
     esp_err_t ret = nvs_flash_init();
     if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
@@ -556,10 +565,12 @@ extern "C" void app_main(void) {
     esp_ble_gap_set_security_param(ESP_BLE_SM_SET_INIT_KEY, &init_key, sizeof(init_key));
     esp_ble_gap_set_security_param(ESP_BLE_SM_SET_RSP_KEY, &rsp_key, sizeof(rsp_key));
     esp_ble_gap_register_callback(gap_callback);
-    ESP_ERROR_CHECK(esp_ble_gattc_register_callback(esp_hidh_gattc_event_handler));
 
+
+    ESP_ERROR_CHECK(esp_ble_gattc_register_callback(gattc_callback));
     esp_hidh_config_t hidh_cfg = { .callback = hidh_callback, .event_stack_size = 4096, .callback_arg = nullptr };
     ESP_ERROR_CHECK(esp_hidh_init(&hidh_cfg));
+    ESP_ERROR_CHECK(esp_ble_gattc_app_register(0));
 
     parse_our_descriptor();
     set_mapping_from_config();
