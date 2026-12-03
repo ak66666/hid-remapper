@@ -177,7 +177,8 @@ static void lcd_show_status(bool pairing, int connected_count, uint32_t adv_cnt,
 
     uint32_t hash = pairing
         ? (0x80000000u ^ (adv_cnt << 8) ^ hid_cnt ^ (uint32_t)note[0])
-        : ((uint32_t)connected_count ^ ((uint32_t)desc_len << 8) ^ ((rx_cnt > 0) ? 0x40000000u : 0u) ^ (rx_cnt >> 4));
+        : ((uint32_t)connected_count ^ ((uint32_t)desc_len << 8) ^ ((rx_cnt > 0) ? 0x40000000u : 0u));
+
     if (hash == last_hash) return;
 
     TickType_t now = xTaskGetTickCount();

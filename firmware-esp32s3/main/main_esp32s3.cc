@@ -590,7 +590,7 @@ extern "C" void app_main(void) {
     my_mutexes_init();
     lcd_init();
 
-    report_q = xQueueCreate(32, sizeof(queued_report_t));
+    report_q = xQueueCreate(128, sizeof(queued_report_t));
     descriptor_q = xQueueCreate(8, sizeof(queued_descriptor_t));
     disconnected_q = xQueueCreate(8, sizeof(uint16_t));
     set_report_q = xQueueCreate(8, sizeof(queued_set_report_t));
@@ -717,7 +717,7 @@ extern "C" void app_main(void) {
         }
         lcd_show_status(!peers_only, conn_count, scan_adv_count, scan_hid_count, last_ble_note, last_desc_size, rx_packet_count);
 
+        taskYIELD();
 
-        vTaskDelay(1);
     }
 }
