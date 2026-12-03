@@ -38,19 +38,22 @@ jobs:
             firmware-bluetooth/.west
           key: nrf-sdk-${{ hashFiles('firmware-bluetooth/build.sh') }}
 
-      - name: Build nice!nano firmware
+      - name: Build nice!nano & XIAO nRF52840 firmware
         working-directory: firmware-bluetooth
         run: |
           SDK_DIR=$(ls -d /opt/toolchains/zephyr-sdk-* | head -n 1)
           echo "Using pre-installed Zephyr SDK at: $SDK_DIR"
           "$SDK_DIR/setup.sh" -c
           ZEPHYR_SDK_INSTALL_DIR="$SDK_DIR" CMAKE_PREFIX_PATH="/opt/toolchains" ./build.sh nice_nano
+          ZEPHYR_SDK_INSTALL_DIR="$SDK_DIR" CMAKE_PREFIX_PATH="/opt/toolchains" ./build.sh xiao_ble
 
-      - name: Upload nice!nano UF2 artifact
+      - name: Upload nRF52840 UF2 artifacts
         uses: actions/upload-artifact@v4
         with:
           name: remapper-nice-nano-uf2
-          path: firmware-bluetooth/artifacts/remapper_nice_nano.uf2
+          path: |
+            firmware-bluetooth/artifacts/remapper_nice_nano.uf2
+            firmware-bluetooth/artifacts/remapper_xiao_ble.uf2
           if-no-files-found: error
 
   build-rp2040-bridge:
@@ -73,13 +76,15 @@ jobs:
           mkdir -p build
           cd build
           cmake -DPICO_BOARD=pico ..
-          make -j$(nproc) remapper_uart_bridge
+          make -j$(nproc) remapper_uart_bridge remapper_uart_bridge_zero
 
-      - name: Upload RP2040 bridge UF2 artifact
+      - name: Upload RP2040 bridge UF2 artifacts
         uses: actions/upload-artifact@v4
         with:
           name: remapper-uart-bridge-uf2
-          path: firmware/build/remapper_uart_bridge.uf2
+          path: |
+            firmware/build/remapper_uart_bridge.uf2
+            firmware/build/remapper_uart_bridge_zero.uf2
           if-no-files-found: error
 
   deploy-web-configurator:

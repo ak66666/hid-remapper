@@ -21,7 +21,93 @@
 #define USB_PORT2_DP 4 // Socket 2: D+ = GP4, D- = GP5
 #define USB_PORT3_DP 6 // Socket 3: D+ = GP6, D- = GP7
 
+#ifdef BRIDGE_RP2040_ZERO
+
+#include "hardware/clocks.h"
+#include "hardware/structs/sio.h"
+#include "hardware/sync.h"
+#include "pico/platform.h"
+
+#define WS2812_PIN 16
+
+static uint32_t ws_c0h, ws_c0l, ws_c1h, ws_c1l;
+static uint32_t led_off_time_ms = 0;
+static bool led_is_on = false;
+
+static void ws2812_set_rgb(uint8_t r, uint8_t g, uint8_t b) {
+    uint32_t grb = ((uint32_t) g << 16) | ((uint32_t) r << 8) | (uint32_t) b;
+    const uint32_t mask = 1u << WS2812_PIN;
+
+    uint32_t irq = save_and_disable_interrupts();
+    for (int i = 23; i >= 0; i--) {
+        if ((grb >> i) & 1u) {
+            sio_hw->gpio_set = mask;
+            busy_wait_at_least_cycles(ws_c1h);
+            sio_hw->gpio_clr = mask;
+            busy_wait_at_least_cycles(ws_c1l);
+        } else {
+            sio_hw->gpio_set = mask;
+            busy_wait_at_least_cycles(ws_c0h);
+            sio_hw->gpio_clr = mask;
+            busy_wait_at_least_cycles(ws_c0l);
+        }
+    }
+    restore_interrupts(irq);
+    busy_wait_us_32(60);
+}
+
+static void led_init() {
+    uint32_t mhz = clock_get_hz(clk_sys) / 1000000;
+    ws_c0h = (mhz * 35) / 100;
+    ws_c0l = (mhz * 85) / 100;
+    ws_c1h = (mhz * 75) / 100;
+    ws_c1l = (mhz * 45) / 100;
+
+    gpio_init(WS2812_PIN);
+    gpio_set_dir(WS2812_PIN, GPIO_OUT);
+    gpio_put(WS2812_PIN, 0);
+    busy_wait_us_32(60);
+
+    for (int i = 0; i < 3; i++) {
+        ws2812_set_rgb(0, 0, 24);
+        sleep_ms(80);
+        ws2812_set_rgb(0, 0, 0);
+        sleep_ms(80);
+    }
+}
+
+static void led_pulse(uint32_t duration_ms) {
+    uint32_t now = to_ms_since_boot(get_absolute_time());
+    if (led_is_on && (int32_t)(led_off_time_ms - (now + duration_ms)) > 0) {
+        return;
+    }
+    if (duration_ms >= 100) {
+        ws2812_set_rgb(0, 20, 24); // Cyan for connect/disconnect
+    } else {
+        ws2812_set_rgb(0, 24, 0);  // Green for HID traffic
+    }
+    led_is_on = true;
+    led_off_time_ms = now + duration_ms;
+}
+
+static void led_update() {
+    if (led_is_on) {
+        uint32_t now = to_ms_since_boot(get_absolute_time());
+        if ((int32_t)(now - led_off_time_ms) >= 0) {
+            ws2812_set_rgb(0, 0, 0);
+            led_is_on = false;
+        }
+    }
+}
+
+#else
+
+// Existing Pro Micro RP2040 GP17 single-color LED implementation stays untouched here
 #define BRIDGE_LED_PIN 17
+
+#endif
+
+
 
 static volatile uint64_t led_off_at_us = 0;
 
