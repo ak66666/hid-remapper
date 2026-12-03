@@ -425,7 +425,19 @@ static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* p
             esp_ble_gap_security_rsp(param->ble_security.ble_req.bd_addr, true);
             break;
         case ESP_GAP_BLE_AUTH_CMPL_EVT:
-            if (param->ble_security.auth_cmpl.success) bonds_changed_pending = true;
+            if (param->ble_security.auth_cmpl.success) {
+                bonds_changed_pending = true;
+                if (deferred_gattc_open) {
+                    deferred_gattc_open = false;
+                    esp_hidh_gattc_event_handler(ESP_GATTC_OPEN_EVT, saved_gattc_if, &saved_gattc_open_param);
+                }
+            } else {
+                snprintf(last_ble_note, sizeof(last_ble_note), "AuthErr:0x%X", param->ble_security.auth_cmpl.fail_reason);
+                if (deferred_gattc_open) {
+                    deferred_gattc_open = false;
+                    esp_hidh_gattc_event_handler(ESP_GATTC_OPEN_EVT, saved_gattc_if, &saved_gattc_open_param);
+                }
+            }
             break;
         default:
             break;
@@ -523,10 +535,19 @@ static bool do_send_report(uint8_t interface, const uint8_t* report_with_id, uin
     return tud_hid_n_report(interface, report_with_id[0], report_with_id + 1, len - 1);
 }
 
+
+static bool deferred_gattc_open = false;
+static esp_gatt_if_t saved_gattc_if;
+static esp_ble_gattc_cb_param_t saved_gattc_open_param;
+
 static void gattc_callback(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t* param) {
     if (event == ESP_GATTC_OPEN_EVT && param->open.status == ESP_GATT_OK) {
         snprintf(last_ble_note, sizeof(last_ble_note), "Encrypting...");
+        saved_gattc_if = gattc_if;
+        memcpy(&saved_gattc_open_param, param, sizeof(esp_ble_gattc_cb_param_t));
+        deferred_gattc_open = true;
         esp_ble_set_encryption(param->open.remote_bda, ESP_BLE_SEC_ENCRYPT_NO_MITM);
+        return; // Wait for ESP_GAP_BLE_AUTH_CMPL_EVT before starting HID GATT discovery!
     }
     esp_hidh_gattc_event_handler(event, gattc_if, param);
 }

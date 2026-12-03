@@ -187,7 +187,11 @@ static void lcd_show_status(bool pairing, int connected_count, uint32_t adv_cnt,
     } else {
         lcd_draw_text_2x(8, 16, "Operational", 0xFFFF, bg);
         char line2[20];
-        snprintf(line2, sizeof(line2), "BT Devices: %d", connected_count);
+        if (connected_count == 0 && (strncmp(note, "Err", 3) == 0 || strncmp(note, "Auth", 4) == 0 || strncmp(note, "Open", 4) == 0)) {
+            snprintf(line2, sizeof(line2), "%s", note);
+        } else {
+            snprintf(line2, sizeof(line2), "BT Devices: %d", connected_count);
+        }
         lcd_draw_text_2x(8, 44, line2, 0xFFFF, bg);
     }
 }
