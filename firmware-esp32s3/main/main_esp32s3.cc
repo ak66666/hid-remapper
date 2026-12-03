@@ -339,6 +339,26 @@ static bool adv_is_hid_device(const uint8_t* ble_adv, uint8_t adv_len, uint8_t s
     return false;
 }
 
+static SemaphoreHandle_t ble_connect_sem;
+
+static void ble_connect_task(void* arg) {
+    (void) arg;
+    while (true) {
+        if (xSemaphoreTake(ble_connect_sem, portMAX_DELAY) == pdTRUE) {
+            snprintf(last_ble_note, sizeof(last_ble_note), "Connecting...");
+            esp_hidh_dev_t* dev = esp_hidh_dev_open(
+                pending_connect_bda,
+                ESP_HID_TRANSPORT_BLE,
+                pending_connect_addr_type);
+            if (dev == nullptr) {
+                snprintf(last_ble_note, sizeof(last_ble_note), "Open failed");
+                peers_only = true;
+                request_ble_scan(0);
+            }
+        }
+    }
+}
+
 static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* param) {
     switch (event) {
         case ESP_GAP_BLE_SCAN_PARAM_SET_COMPLETE_EVT:
@@ -346,15 +366,15 @@ static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* p
             esp_ble_gap_start_scanning(pending_scan_duration);
             break;
         case ESP_GAP_BLE_SCAN_STOP_COMPLETE_EVT:
-            scanning = false;
-            if (pending_connect) {
-                pending_connect = false;
-                esp_hidh_dev_open(pending_connect_bda, ESP_HID_TRANSPORT_BLE, pending_connect_addr_type);
-            } else {
-                scanning = true;
-                esp_ble_gap_start_scanning(pending_scan_duration);
-            }
-            break;
+           scanning = false;
+           if (pending_connect) {
+               pending_connect = false;
+               xSemaphoreGive(ble_connect_sem);
+           } else {
+               scanning = true;
+               esp_ble_gap_start_scanning(pending_scan_duration);
+           }
+           break;
         case ESP_GAP_BLE_SCAN_RESULT_EVT: {
             if (param->scan_rst.search_evt == ESP_GAP_SEARCH_INQ_RES_EVT) {
                 bool is_bonded = false;
@@ -571,6 +591,9 @@ extern "C" void app_main(void) {
     esp_hidh_config_t hidh_cfg = { .callback = hidh_callback, .event_stack_size = 4096, .callback_arg = nullptr };
     ESP_ERROR_CHECK(esp_hidh_init(&hidh_cfg));
     ESP_ERROR_CHECK(esp_ble_gattc_app_register(0));
+
+    ble_connect_sem = xSemaphoreCreateBinary();
+    xTaskCreate(ble_connect_task, "ble_conn", 4096, nullptr, 5, nullptr);
 
     parse_our_descriptor();
     set_mapping_from_config();
