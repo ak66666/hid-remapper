@@ -54,6 +54,9 @@ static volatile bool pending_connect = false;
 static volatile uint32_t scan_adv_count = 0;
 static volatile uint32_t scan_hid_count = 0;
 static char last_ble_note[24] = "Scanning...";
+static volatile uint16_t last_desc_size = 0;
+static volatile uint32_t rx_packet_count = 0;
+
 static esp_bd_addr_t pending_connect_bda;
 static esp_ble_addr_type_t pending_connect_addr_type;
 
@@ -261,18 +264,41 @@ static void hidh_callback(void* handler_args, esp_event_base_t base, int32_t id,
     esp_hidh_event_data_t* param = (esp_hidh_event_data_t*) event_data;
 
     switch (event) {
-     case ESP_HIDH_OPEN_EVENT: {
-         if (param->open.status == ESP_OK) {
-             snprintf(last_ble_note, sizeof(last_ble_note), "Connected!");
-             const uint8_t* bda = esp_hidh_dev_bda_get(param->open.dev);
-             // ... existing slot & descriptor setup ...
-         } else {
-             snprintf(last_ble_note, sizeof(last_ble_note), "Err: 0x%X", param->open.status);
-         }
-         peers_only = true;
-         request_ble_scan(0);
-         break;
-     }
+        case ESP_HIDH_OPEN_EVENT: {
+            if (param->open.status == ESP_OK) {
+                snprintf(last_ble_note, sizeof(last_ble_note), "Connected!");
+                const uint8_t* bda = esp_hidh_dev_bda_get(param->open.dev);
+                int slot = find_or_alloc_slot(bda);
+                if (slot >= 0) {
+                    ble_slots[slot].active = true;
+                    memcpy(ble_slots[slot].bda, bda, 6);
+                    ble_slots[slot].hid_dev = param->open.dev;
+
+                    size_t num_maps = 0;
+                    esp_hid_raw_report_map_t* maps = nullptr;
+                    esp_hidh_dev_report_maps_get(param->open.dev, &num_maps, &maps);
+
+                    static queued_descriptor_t desc;
+                    desc.interface = (uint16_t) (slot << 8);
+                    desc.hub_port = 0;
+                    desc.vid = esp_hidh_dev_vendor_id_get(param->open.dev);
+                    desc.pid = esp_hidh_dev_product_id_get(param->open.dev);
+                    desc.size = 0;
+                    if (maps != nullptr && num_maps > 0 && maps->data != nullptr && maps->len > 0) {
+                        desc.size = (maps->len > sizeof(desc.data)) ? sizeof(desc.data) : maps->len;
+                        memcpy(desc.data, maps->data, desc.size);
+                    }
+                    last_desc_size = desc.size;
+                    xQueueSend(descriptor_q, &desc, 0);
+                    bonds_changed_pending = true;
+                }
+            } else {
+                snprintf(last_ble_note, sizeof(last_ble_note), "Err:0x%X", param->open.status);
+            }
+            peers_only = true;
+            request_ble_scan(0);
+            break;
+        }
         case ESP_HIDH_INPUT_EVENT: {
             const uint8_t* bda = esp_hidh_dev_bda_get(param->input.dev);
             int slot = find_or_alloc_slot(bda);
@@ -282,6 +308,7 @@ static void hidh_callback(void* handler_args, esp_event_base_t base, int32_t id,
                 rep.report_id = param->input.report_id;
                 rep.len = (param->input.length > sizeof(rep.data)) ? sizeof(rep.data) : param->input.length;
                 memcpy(rep.data, param->input.data, rep.len);
+                rx_packet_count++;
                 xQueueSend(report_q, &rep, 0);
             }
             break;
@@ -688,7 +715,7 @@ extern "C" void app_main(void) {
         for (int i = 0; i < MAX_BLE_CONNS; i++) {
             if (ble_slots[i].active) conn_count++;
         }
-        lcd_show_status(!peers_only, conn_count, scan_adv_count, scan_hid_count, last_ble_note);
+        lcd_show_status(!peers_only, conn_count, scan_adv_count, scan_hid_count, last_ble_note, last_desc_size, rx_packet_count);
 
 
         vTaskDelay(1);

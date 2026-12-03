@@ -170,12 +170,22 @@ static void lcd_init() {
     lcd_fill_rect(0, 0, LCD_W, LCD_H, 0x03E0);
 }
 
-static void lcd_show_status(bool pairing, int connected_count, uint32_t adv_cnt, uint32_t hid_cnt, const char* note) {
+static void lcd_show_status(bool pairing, int connected_count, uint32_t adv_cnt, uint32_t hid_cnt, const char* note, uint16_t desc_len, uint32_t rx_cnt) {
     if (lcd_spi == nullptr) return;
     static uint32_t last_hash = 0xFFFFFFFF;
-    uint32_t hash = (pairing ? 0x80000000u : 0u) ^ ((uint32_t)connected_count << 24) ^ (adv_cnt << 8) ^ hid_cnt ^ (uint32_t)note[0];
+    static TickType_t last_draw_tick = 0;
+
+    uint32_t hash = pairing
+        ? (0x80000000u ^ (adv_cnt << 8) ^ hid_cnt ^ (uint32_t)note[0])
+        : ((uint32_t)connected_count ^ ((uint32_t)desc_len << 8) ^ ((rx_cnt > 0) ? 0x40000000u : 0u) ^ (rx_cnt >> 4));
     if (hash == last_hash) return;
+
+    TickType_t now = xTaskGetTickCount();
+    if (!pairing && last_hash != 0xFFFFFFFF && (now - last_draw_tick) < pdMS_TO_TICKS(250)) {
+        return;
+    }
     last_hash = hash;
+    last_draw_tick = now;
 
     uint16_t bg = pairing ? 0x001F : 0x03E0;
     lcd_fill_rect(0, 0, LCD_W, LCD_H, bg);
@@ -186,13 +196,12 @@ static void lcd_show_status(bool pairing, int connected_count, uint32_t adv_cnt,
         lcd_draw_text_2x(6, 44, line2, 0xFFE0, bg);
     } else {
         lcd_draw_text_2x(8, 16, "Operational", 0xFFFF, bg);
-        char line2[20];
+        char line2[24];
         if (connected_count == 0 && (strncmp(note, "Err", 3) == 0 || strncmp(note, "Auth", 4) == 0 || strncmp(note, "Open", 4) == 0)) {
             snprintf(line2, sizeof(line2), "%s", note);
         } else {
-            snprintf(line2, sizeof(line2), "BT Devices: %d", connected_count);
+            snprintf(line2, sizeof(line2), "BT:%d D:%u R:%lu", connected_count, (unsigned)desc_len, (unsigned long)rx_cnt);
         }
-        lcd_draw_text_2x(8, 44, line2, 0xFFFF, bg);
+        lcd_draw_text_2x(2, 44, line2, 0xFFFF, bg);
     }
 }
-
