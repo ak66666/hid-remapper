@@ -75,8 +75,7 @@ async function refresh_device_id() {
     try {
         await send_feature_command(GET_DEVICE_ID);
         const bytes = await read_config_feature([UINT8, UINT8, UINT8, UINT8, UINT8, UINT8, UINT8, UINT8]);
-        // Trim trailing zero bytes (e.g., 6-byte MAC on ESP32-S3 vs 8-byte FICR/Flash ID)
-        while (bytes.length > 6 && bytes[bytes.length - 1] === 0) {
+        while (bytes.length > 6 && bytes.at(-1) === 0) {
             bytes.pop();
         }
         const hex_id = bytes.map(b => b.toString(16).toUpperCase().padStart(2, "0")).join(":");
@@ -1676,17 +1675,6 @@ function setup_examples() {
         link.innerText = examples[i]['description'];
         link.addEventListener("click", () => load_example(i));
         element.appendChild(clone);
-    }
-}
-
-function hid_on_disconnect(event) {
-    if (event.device === device) {
-        device = null;
-        bonded_devices = [];
-        render_bonded_devices();
-        auth_state = { password_enabled: false, session_unlocked: true };
-        update_auth_ui();
-        device_buttons_set_disabled_state(true);
     }
 }
 
