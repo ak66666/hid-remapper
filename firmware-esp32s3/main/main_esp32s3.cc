@@ -359,6 +359,10 @@ static void ble_connect_task(void* arg) {
     }
 }
 
+static bool deferred_gattc_open = false;
+static esp_gatt_if_t saved_gattc_if;
+static esp_ble_gattc_cb_param_t saved_gattc_open_param;
+
 static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* param) {
     switch (event) {
         case ESP_GAP_BLE_SCAN_PARAM_SET_COMPLETE_EVT:
@@ -535,10 +539,6 @@ static bool do_send_report(uint8_t interface, const uint8_t* report_with_id, uin
     return tud_hid_n_report(interface, report_with_id[0], report_with_id + 1, len - 1);
 }
 
-
-static bool deferred_gattc_open = false;
-static esp_gatt_if_t saved_gattc_if;
-static esp_ble_gattc_cb_param_t saved_gattc_open_param;
 
 static void gattc_callback(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t* param) {
     if (event == ESP_GATTC_OPEN_EVT && param->open.status == ESP_GATT_OK) {
