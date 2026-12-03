@@ -67,6 +67,25 @@ const SET_PASSWORD = 28;
 const GET_BONDED_DEVICES = 29;
 const UNPAIR_DEVICE = 30;
 const LOCK_SESSION = 31;
+const GET_DEVICE_ID = 32;
+
+async function refresh_device_id() {
+    const badge = document.getElementById("device_id_badge");
+    if (!badge) return;
+    try {
+        await send_feature_command(GET_DEVICE_ID);
+        const bytes = await read_config_feature([UINT8, UINT8, UINT8, UINT8, UINT8, UINT8, UINT8, UINT8]);
+        // Trim trailing zero bytes (e.g., 6-byte MAC on ESP32-S3 vs 8-byte FICR/Flash ID)
+        while (bytes.length > 6 && bytes[bytes.length - 1] === 0) {
+            bytes.pop();
+        }
+        const hex_id = bytes.map(b => b.toString(16).toUpperCase().padStart(2, "0")).join(":");
+        badge.textContent = `ID: ${hex_id}`;
+        badge.classList.remove("d-none");
+    } catch (e) {
+        badge.classList.add("d-none");
+    }
+}
 
 
 let bonded_devices = [];
@@ -285,6 +304,7 @@ async function connect_to_hid_device(config_interface) {
             const is_bt = device.productName.includes("Bluetooth");
             bluetooth_buttons_set_visibility(is_bt);
             await refresh_auth_status();
+	    await refresh_device_id();
             busy = false;
             if (is_bt) {
                 await load_bonded_devices();
@@ -1138,6 +1158,19 @@ async function read_config_feature(fields = []) {
         }
     }
     return ret;
+}
+
+function hid_on_disconnect(event) {
+    if (event.device === device) {
+        device = null;
+        bonded_devices = [];
+        render_bonded_devices();
+        const badge = document.getElementById("device_id_badge");
+        if (badge) badge.classList.add("d-none");
+        auth_state = { password_enabled: false, session_unlocked: true };
+        update_auth_ui();
+        device_buttons_set_disabled_state(true);
+    }
 }
 
 function clear_error() {

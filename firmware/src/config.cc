@@ -998,6 +998,12 @@ uint16_t handle_get_report1(uint8_t report_id, uint8_t* buffer, uint16_t reqlen)
                 get_bonded_device_info(requested_index, returned);
                 break;
             }
+            case ConfigCommand::GET_DEVICE_ID: {
+                uint8_t id[8] = { 0 };
+                get_unique_device_id(id);
+                memcpy(response->data, id, 8);
+                break;
+            }
             default:
                 return 0;
         }
@@ -1280,6 +1286,10 @@ quirks.push_back(*quirk);
 my_mutex_exit(MutexId::QUIRKS);
 break;
 }
+              case ConfigCommand::GET_DEVICE_ID: {
+                  last_config_command = ConfigCommand::GET_DEVICE_ID;
+                  break;
+              }
 default:
 last_config_command = ConfigCommand::INVALID_COMMAND;
 break;
@@ -1287,4 +1297,9 @@ break;
             last_config_command = ConfigCommand::INVALID_COMMAND;
         }
     }
+}
+
+
+__attribute__((weak)) void get_unique_device_id(uint8_t out_id[8]) {
+    memset(out_id, 0, 8);
 }

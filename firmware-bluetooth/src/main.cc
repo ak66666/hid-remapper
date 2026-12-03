@@ -1595,3 +1595,10 @@ int main() {
 
     return 0;
 }
+
+void get_unique_device_id(uint8_t out_id[8]) {
+    uint32_t id0 = NRF_FICR->DEVICEID[0];
+    uint32_t id1 = NRF_FICR->DEVICEID[1];
+    memcpy(out_id + 0, &id0, 4);
+    memcpy(out_id + 4, &id1, 4);
+}

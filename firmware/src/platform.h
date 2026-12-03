@@ -21,4 +21,6 @@ uint64_t get_unique_id();
 uint32_t get_gpio_valid_pins_mask();
 void set_gpio_inout_masks(uint32_t in_mask, uint32_t out_mask);
 
+void get_unique_device_id(uint8_t out_id[8]);
+
 #endif

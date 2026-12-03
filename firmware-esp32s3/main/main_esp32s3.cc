@@ -41,6 +41,15 @@ static const char* TAG = "remapper_s3";
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
 #endif
 
+#include "esp_mac.h"
+
+static char usb_serial_str[17] = "ESP32S3-00000000";
+
+void get_unique_device_id(uint8_t out_id[8]) {
+    memset(out_id, 0, 8);
+    esp_efuse_mac_get_default(out_id);
+}
+
 static SemaphoreHandle_t mutexes[(uint8_t) MutexId::N];
 static SemaphoreHandle_t get_report_mutex;
 static uint8_t get_report_buf[64];
@@ -613,6 +622,13 @@ extern "C" void app_main(void) {
         .external_phy = false,
         .configuration_descriptor = desc_configuration,
     };
+
+    uint8_t uid[8] = { 0 };
+    get_unique_device_id(uid);
+    snprintf(usb_serial_str, sizeof(usb_serial_str), "%02X%02X%02X%02X%02X%02X",
+             uid[0], uid[1], uid[2], uid[3], uid[4], uid[5]);
+    string_desc_arr[3] = usb_serial_str;
+
     ESP_ERROR_CHECK(tinyusb_driver_install(&tusb_cfg));
 
     ESP_ERROR_CHECK(esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT));
