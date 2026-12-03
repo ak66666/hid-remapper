@@ -50,7 +50,7 @@ Ported to ESP-IDF (`firmware-esp32s3/`) to run as a self-contained USB-A Bluetoo
 #### B. LILYGO T-Dongle-S3 (`.github/workflows/build-esp32s3.yml`)
 1. Download the **`remapper-esp32s3-bin`** artifact from GitHub Actions (or build locally inside `firmware-esp32s3/` with `idf.py set-target esp32s3 && idf.py build`).
 2. Hold the **BOOT** button (`GPIO 0`) on the T-Dongle-S3 while plugging it into USB, then release.
-3. Flash **`hid_remapper_esp32s3_merged.bin`** at offset **`0x0`** using [ESP Web Tool](https://huhn.me) in Chrome/Edge or via `esptool.py`:
+3. Flash **`hid_remapper_esp32s3_merged.bin`** at offset **`0x0`** using [ESP Web Tool](https://esptool.spacehuhn.com/) in Chrome/Edge or via `esptool.py`:
    ```bash
    esptool.py --chip esp32s3 write_flash 0x0 hid_remapper_esp32s3_merged.bin
    ```
