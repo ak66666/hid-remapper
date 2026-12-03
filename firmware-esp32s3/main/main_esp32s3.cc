@@ -469,21 +469,6 @@ static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* p
         case ESP_GAP_BLE_SEC_REQ_EVT:
             esp_ble_gap_security_rsp(param->ble_security.ble_req.bd_addr, true);
             break;
-        case ESP_GAP_BLE_AUTH_CMPL_EVT:
-            if (param->ble_security.auth_cmpl.success) {
-                bonds_changed_pending = true;
-                if (deferred_gattc_open) {
-                    deferred_gattc_open = false;
-                    esp_hidh_gattc_event_handler(ESP_GATTC_OPEN_EVT, saved_gattc_if, &saved_gattc_open_param);
-                }
-            } else {
-                snprintf(last_ble_note, sizeof(last_ble_note), "AuthErr:0x%X", param->ble_security.auth_cmpl.fail_reason);
-                if (deferred_gattc_open) {
-                    deferred_gattc_open = false;
-                    esp_hidh_gattc_event_handler(ESP_GATTC_OPEN_EVT, saved_gattc_if, &saved_gattc_open_param);
-                }
-            }
-            break;
          case ESP_GAP_BLE_AUTH_CMPL_EVT:
             if (param->ble_security.auth_cmpl.success) {
                 bonds_changed_pending = true;
