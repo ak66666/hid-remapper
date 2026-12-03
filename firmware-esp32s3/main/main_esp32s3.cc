@@ -69,6 +69,9 @@ static volatile uint32_t rx_packet_count = 0;
 static esp_bd_addr_t pending_connect_bda;
 static esp_ble_addr_type_t pending_connect_addr_type;
 
+
+static volatile bool fresh_pairing = false;
+
 struct ble_slot_t {
     bool active;
     esp_bd_addr_t bda;
@@ -197,8 +200,10 @@ void pair_new_device() {
     scan_hid_count = 0;
     snprintf(last_ble_note, sizeof(last_ble_note), "Scanning...");
     peers_only = false;
+    fresh_pairing = true;
     request_ble_scan(60);
 }
+
 
 void clear_bonds() {
     int dev_num = esp_ble_get_bond_device_num();
@@ -479,6 +484,32 @@ static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* p
                 }
             }
             break;
+         case ESP_GAP_BLE_AUTH_CMPL_EVT:
+            if (param->ble_security.auth_cmpl.success) {
+                bonds_changed_pending = true;
+                if (deferred_gattc_open) {
+                    deferred_gattc_open = false;
+                    esp_hidh_gattc_event_handler(ESP_GATTC_OPEN_EVT, saved_gattc_if, &saved_gattc_open_param);
+                }
+                if (fresh_pairing) {
+                    fresh_pairing = false;
+                    // Re-open once bonded so CCCD notifications & report map initialize cleanly
+                    for (int i = 0; i < MAX_BLE_CONNS; i++) {
+                        if (ble_slots[i].active && memcmp(ble_slots[i].bda, param->ble_security.auth_cmpl.bd_addr, 6) == 0 && ble_slots[i].hid_dev != nullptr) {
+                            esp_hidh_dev_close(ble_slots[i].hid_dev);
+                            break;
+                        }
+                    }
+                }
+            } else {
+                fresh_pairing = false;
+                snprintf(last_ble_note, sizeof(last_ble_note), "AuthErr:0x%X", param->ble_security.auth_cmpl.fail_reason);
+                if (deferred_gattc_open) {
+                    deferred_gattc_open = false;
+                    esp_hidh_gattc_event_handler(ESP_GATTC_OPEN_EVT, saved_gattc_if, &saved_gattc_open_param);
+                }
+            }
+            break;
         default:
             break;
     }
@@ -680,6 +711,15 @@ extern "C" void app_main(void) {
     uint64_t last_tick_us = get_time();
 
     while (true) {
+        while (xQueueReceive(descriptor_q, &in_desc, 0) == pdTRUE) {
+            parse_descriptor(in_desc.vid, in_desc.pid, in_desc.data, in_desc.size, in_desc.interface, in_desc.hub_port);
+        }
+
+        if (their_descriptor_updated) {
+            update_their_descriptor_derivates();
+            their_descriptor_updated = false;
+        }
+
         while (xQueueReceive(report_q, &in_rep, 0) == pdTRUE) {
             handle_received_report(in_rep.data, in_rep.len, in_rep.interface, in_rep.report_id);
         }
@@ -713,18 +753,10 @@ extern "C" void app_main(void) {
             device_disconnected_callback(disc_iface);
         }
 
-        while (xQueueReceive(descriptor_q, &in_desc, 0) == pdTRUE) {
-            parse_descriptor(in_desc.vid, in_desc.pid, in_desc.data, in_desc.size, in_desc.interface, in_desc.hub_port);
-        }
 
         if (config_updated) {
             set_mapping_from_config();
             config_updated = false;
-        }
-
-        if (their_descriptor_updated) {
-            update_their_descriptor_derivates();
-            their_descriptor_updated = false;
         }
 
         int conn_count = 0;
