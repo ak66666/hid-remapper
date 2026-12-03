@@ -58,6 +58,10 @@ __attribute__((weak)) void unpair_single_device(uint8_t addr_type, const uint8_t
     (void) addr;
 }
 
+__attribute__((weak)) void get_unique_device_id(uint8_t out_id[8]) {
+    memset(out_id, 0, 8);
+}
+
 
 static bool verify_password_hash(const uint8_t* candidate) {
     uint8_t diff = 0;
@@ -1001,7 +1005,7 @@ uint16_t handle_get_report1(uint8_t report_id, uint8_t* buffer, uint16_t reqlen)
             case ConfigCommand::GET_DEVICE_ID: {
                 uint8_t id[8] = { 0 };
                 get_unique_device_id(id);
-                memcpy(response->data, id, 8);
+                memcpy(config_buffer->data, id, 8);
                 break;
             }
             default:
@@ -1300,6 +1304,3 @@ break;
 }
 
 
-__attribute__((weak)) void get_unique_device_id(uint8_t out_id[8]) {
-    memset(out_id, 0, 8);
-}
