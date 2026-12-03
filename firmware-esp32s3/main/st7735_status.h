@@ -173,36 +173,42 @@ static void lcd_init() {
 static void lcd_show_status(bool pairing, int connected_count, uint32_t adv_cnt, uint32_t hid_cnt, const char* note, uint16_t desc_len, uint32_t rx_cnt) {
     if (lcd_spi == nullptr) return;
     static uint32_t last_hash = 0xFFFFFFFF;
-    static TickType_t last_draw_tick = 0;
+    static TickType_t last_activity_tick = 0;
+    static bool backlight_on = true;
+
+    TickType_t now = xTaskGetTickCount();
 
     uint32_t hash = pairing
         ? (0x80000000u ^ (adv_cnt << 8) ^ hid_cnt ^ (uint32_t)note[0])
         : ((uint32_t)connected_count ^ ((uint32_t)desc_len << 8) ^ ((rx_cnt > 0) ? 0x40000000u : 0u));
 
-    if (hash == last_hash) return;
-
-    TickType_t now = xTaskGetTickCount();
-    if (!pairing && last_hash != 0xFFFFFFFF && (now - last_draw_tick) < pdMS_TO_TICKS(250)) {
-        return;
-    }
-    last_hash = hash;
-    last_draw_tick = now;
-
-    uint16_t bg = pairing ? 0x001F : 0x03E0;
-    lcd_fill_rect(0, 0, LCD_W, LCD_H, bg);
-    if (pairing) {
-        lcd_draw_text_2x(6, 12, note, 0xFFFF, bg);
-        char line2[24];
-        snprintf(line2, sizeof(line2), "A:%lu H:%lu", (unsigned long)adv_cnt, (unsigned long)hid_cnt);
-        lcd_draw_text_2x(6, 44, line2, 0xFFE0, bg);
-    } else {
-        lcd_draw_text_2x(8, 16, "Operational", 0xFFFF, bg);
-        char line2[24];
-        if (connected_count == 0 && (strncmp(note, "Err", 3) == 0 || strncmp(note, "Auth", 4) == 0 || strncmp(note, "Open", 4) == 0)) {
-            snprintf(line2, sizeof(line2), "%s", note);
-        } else {
-            snprintf(line2, sizeof(line2), "BT:%d D:%u R:%lu", connected_count, (unsigned)desc_len, (unsigned long)rx_cnt);
+    if (hash != last_hash) {
+        last_hash = hash;
+        last_activity_tick = now;
+        if (!backlight_on) {
+            gpio_set_level((gpio_num_t) LCD_PIN_BL, 0); // Backlight ON
+            backlight_on = true;
         }
-        lcd_draw_text_2x(2, 44, line2, 0xFFFF, bg);
+
+        uint16_t bg = pairing ? 0x001F : 0x03E0;
+        lcd_fill_rect(0, 0, LCD_W, LCD_H, bg);
+        if (pairing) {
+            lcd_draw_text_2x(6, 12, note, 0xFFFF, bg);
+            char line2[24];
+            snprintf(line2, sizeof(line2), "A:%lu H:%lu", (unsigned long)adv_cnt, (unsigned long)hid_cnt);
+            lcd_draw_text_2x(6, 44, line2, 0xFFE0, bg);
+        } else {
+            lcd_draw_text_2x(8, 16, "Operational", 0xFFFF, bg);
+            char line2[24];
+            if (connected_count == 0 && (strncmp(note, "Err", 3) == 0 || strncmp(note, "Auth", 4) == 0 || strncmp(note, "Open", 4) == 0)) {
+                snprintf(line2, sizeof(line2), "%s", note);
+            } else {
+                snprintf(line2, sizeof(line2), "BT:%d D:%u", connected_count, (unsigned)desc_len);
+            }
+            lcd_draw_text_2x(2, 44, line2, 0xFFFF, bg);
+        }
+    } else if (!pairing && backlight_on && (now - last_activity_tick) >= pdMS_TO_TICKS(15000)) {
+        gpio_set_level((gpio_num_t) LCD_PIN_BL, 1); // Backlight OFF after 15s
+        backlight_on = false;
     }
 }

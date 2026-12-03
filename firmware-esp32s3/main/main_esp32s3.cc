@@ -682,8 +682,8 @@ extern "C" void app_main(void) {
         .scan_type = BLE_SCAN_TYPE_ACTIVE,
         .own_addr_type = BLE_ADDR_TYPE_PUBLIC,
         .scan_filter_policy = BLE_SCAN_FILTER_ALLOW_ALL,
-        .scan_interval = 0x50,
-        .scan_window = 0x30,
+        .scan_interval = 0x0140, // 200 ms interval
+        .scan_window = 0x0020,   // 20 ms window (10% duty cycle)
         .scan_duplicate = BLE_SCAN_DUPLICATE_DISABLE,
     };
     pending_scan_duration = 0;
@@ -750,7 +750,8 @@ extern "C" void app_main(void) {
         }
         lcd_show_status(!peers_only, conn_count, scan_adv_count, scan_hid_count, last_ble_note, last_desc_size, rx_packet_count);
 
-        taskYIELD();
+        //taskYIELD();
+	vTaskDelay(1);
 
     }
 }
