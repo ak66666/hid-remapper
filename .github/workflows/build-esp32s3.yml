@@ -6,6 +6,7 @@ on:
       - password_protection
     paths-ignore:
       - 'custom-boards/**'
+      - 'firmware-bluetooth/**'
   workflow_dispatch:
 
 jobs:
