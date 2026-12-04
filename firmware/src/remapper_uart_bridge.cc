@@ -105,10 +105,6 @@ static void led_update() {
 // Existing Pro Micro RP2040 GP17 single-color LED implementation stays untouched here
 #define BRIDGE_LED_PIN 17
 
-#endif
-
-
-
 static volatile uint64_t led_off_at_us = 0;
 
 static void led_pulse(uint32_t duration_ms) {
@@ -136,6 +132,9 @@ static void led_init() {
         sleep_ms(60);
     }
 }
+
+#endif
+
 
 // Offset interface IDs by 0x1000 so they never collide with nRF52840 BLE conn_idx << 8 (0x0000..0x0700)
 static inline uint16_t make_interface_id(uint8_t dev_addr, uint8_t instance) {
