@@ -87,15 +87,14 @@ static void led_init() {
 }
 
 static void led_pulse(uint32_t duration_ms) {
+    if (duration_ms < 100) {
+        return; // Ignore 20 ms HID report / UART traffic flashes
+    }
     uint32_t now = to_ms_since_boot(get_absolute_time());
     if (led_is_on && (int32_t)(led_off_time_ms - (now + duration_ms)) > 0) {
         return;
     }
-    if (duration_ms >= 100) {
-        ws2812_set_rgb(0, 20, 24); // Cyan for connect/disconnect
-    } else {
-        ws2812_set_rgb(0, 24, 0);  // Green for HID traffic
-    }
+    ws2812_set_rgb(0, 20, 24); // Cyan for connect/disconnect only
     led_is_on = true;
     led_off_time_ms = now + duration_ms;
 }
