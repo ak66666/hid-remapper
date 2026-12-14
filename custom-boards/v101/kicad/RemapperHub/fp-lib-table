@@ -1,0 +1,9 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "JLCPCB Parts")(type "KiCad")(uri "C:/Users/ak/Documents/GitHub/hid-remapper/custom-boards/v101/kicad/JLCPCB Parts")(options "")(descr ""))
+  (lib (name "RP2040-ZERO")(type "KiCad")(uri "C:/Users/ak/Documents/GitHub/hid-remapper/custom-boards/v101/kicad/RP2040-ZERO")(options "")(descr ""))
+  (lib (name "Seeed Studio XIAO NRF52840")(type "KiCad")(uri "C:/Users/ak/Documents/GitHub/hid-remapper/custom-boards/v101/kicad/Seeed Studio XIAO NRF52840")(options "")(descr ""))
+  (lib (name "USB")(type "KiCad")(uri "C:/Users/ak/Documents/GitHub/hid-remapper/custom-boards/v101/kicad/USB")(options "")(descr ""))
+  (lib (name "Silkscreens")(type "KiCad")(uri "C:/Users/ak/Documents/GitHub/hid-remapper/custom-boards/v101/kicad/Silkscreens")(options "")(descr ""))
+  (lib (name "SKRPABE010")(type "KiCad")(uri "C:/Users/ak/Documents/GitHub/hid-remapper/custom-boards/v101/kicad/SKRPABE010")(options "")(descr ""))
+)

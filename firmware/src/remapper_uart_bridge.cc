@@ -17,9 +17,19 @@
 #define UART_TX_PIN 0 // GP0 -> nice!nano RX (P0.08)
 #define UART_RX_PIN 1 // GP1 <- nice!nano TX (P0.06)
 
-#define USB_PORT1_DP 2 // Socket 1: D+ = GP2, D- = GP3
-#define USB_PORT2_DP 4 // Socket 2: D+ = GP4, D- = GP5
-#define USB_PORT3_DP 6 // Socket 3: D+ = GP6, D- = GP7
+#ifndef PICO_DEFAULT_PIO_USB_DP_PIN
+#define PICO_DEFAULT_PIO_USB_DP_PIN 2
+#endif
+#ifndef PICO_DEFAULT_PIO_USB_DP_PIN2
+#define PICO_DEFAULT_PIO_USB_DP_PIN2 4
+#endif
+#ifndef PICO_DEFAULT_PIO_USB_DP_PIN3
+#define PICO_DEFAULT_PIO_USB_DP_PIN3 6
+#endif
+
+#define USB_PORT1_DP PICO_DEFAULT_PIO_USB_DP_PIN
+#define USB_PORT2_DP PICO_DEFAULT_PIO_USB_DP_PIN2
+#define USB_PORT3_DP PICO_DEFAULT_PIO_USB_DP_PIN3
 
 #ifdef BRIDGE_RP2040_ZERO
 
