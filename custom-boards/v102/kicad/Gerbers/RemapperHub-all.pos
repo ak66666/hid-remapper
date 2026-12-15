@@ -1,12 +1,14 @@
-### Footprint positions - created on 2026-12-13T21:53:14-0500 ###
+### Footprint positions - created on 2026-12-15T14:24:12-0500 ###
 ### Printed by KiCad version 9.0.2
 ## Unit = mm, Angle = deg.
 ## Side : All
 # Ref     Val            Package                        PosX       PosY       Rot  Side
+C1        22uF           C_1206_3216Metric           82.7260   -87.6300  180.0000  top
+C2        22uF           C_1206_3216Metric          109.4740   -70.7620   90.0000  top
 F1        Polyfuse       Fuse_1206_3216Metric       106.7468   -70.7420   90.0000  top
 J1        USB_A          629104190121               128.1320   -89.9640    0.0000  top
-J2        USB_A          629104190121               108.7725   -89.9640    0.0000  top
-J3        USB_A          629104190121                89.4130   -89.9640    0.0000  top
+J2        USB_A          629104190121                89.4130   -89.9640    0.0000  top
+J3        USB_A          629104190121               108.7725   -89.9640    0.0000  top
 R1        15K            R_1206_3216Metric          112.1410   -83.3120   90.0000  top
 R2        15K            R_1206_3216Metric          120.7409   -88.2904    0.0000  top
 R3        15K            R_1206_3216Metric          116.0887   -88.2904    0.0000  top

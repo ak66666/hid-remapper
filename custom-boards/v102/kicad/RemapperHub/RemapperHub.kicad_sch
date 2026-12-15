@@ -50,16 +50,7 @@
 					(hide yes)
 				)
 			)
-			(property "Description" ""
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "DATASHEET_URL" "https://s3.amazonaws.com/snapeda/datasheet/102010428_Seeed_Technology_Co-_Ltd.pdf"
+			(property "Description" "RP2040 XIAO RP2040 series ARM® Cortex®-M0+ MCU 32-Bit Embedded Evaluation Board"
 				(at 0 0 0)
 				(effects
 					(font
@@ -69,7 +60,7 @@
 					(hide yes)
 				)
 			)
-			(property "DESCRIPTION" "RP2040 XIAO RP2040 series ARM® Cortex®-M0+ MCU 32-Bit Embedded Evaluation Board"
+			(property "DATASHEET_URL" "https://s3.amazonaws.com/snapeda/datasheet/102010428_Seeed_Technology_Co-_Ltd.pdf"
 				(at 0 0 0)
 				(effects
 					(font
@@ -703,6 +694,146 @@
 					(at 7.62 -2.54 180)
 					(length 2.54)
 					(name "D-"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Device:C_Small"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "C"
+				(at 0.254 1.778 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "C_Small"
+				(at 0.254 -2.032 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Unpolarized capacitor, small symbol"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "capacitor cap"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "C_*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "C_Small_0_1"
+				(polyline
+					(pts
+						(xy -1.524 0.508) (xy 1.524 0.508)
+					)
+					(stroke
+						(width 0.3048)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.524 -0.508) (xy 1.524 -0.508)
+					)
+					(stroke
+						(width 0.3302)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_Small_1_1"
+				(pin passive line
+					(at 0 2.54 270)
+					(length 2.032)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -2.54 90)
+					(length 2.032)
+					(name "~"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2375,7 +2506,7 @@
 	)
 	(global_label "USB3_D-"
 		(shape input)
-		(at 144.78 72.39 180)
+		(at 144.78 62.23 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2385,7 +2516,7 @@
 		)
 		(uuid "397cfaa8-97c1-4f99-a46f-70ad36689e00")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 132.9653 72.39 0)
+			(at 132.9653 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2419,7 +2550,7 @@
 	)
 	(global_label "USB3_D+"
 		(shape input)
-		(at 144.78 69.85 180)
+		(at 144.78 59.69 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2429,7 +2560,7 @@
 		)
 		(uuid "4eb24fe0-bb30-4b2a-ae90-7215d90bc1d4")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 132.9653 69.85 0)
+			(at 132.9653 59.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2507,7 +2638,7 @@
 	)
 	(global_label "USB2_D+"
 		(shape input)
-		(at 144.78 59.69 180)
+		(at 144.78 69.85 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2517,7 +2648,7 @@
 		)
 		(uuid "87ad4db9-5b6c-416a-b0d0-27de526e3d62")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 132.9653 59.69 0)
+			(at 132.9653 69.85 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2639,7 +2770,7 @@
 	)
 	(global_label "USB2_D-"
 		(shape input)
-		(at 144.78 62.23 180)
+		(at 144.78 72.39 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2649,7 +2780,7 @@
 		)
 		(uuid "c5252dc5-e82b-4340-81b0-59cf8e4fd0b2")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 132.9653 62.23 0)
+			(at 132.9653 72.39 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2765,6 +2896,72 @@
 			(project "RemapperHub"
 				(path "/3c6719e6-e063-4dcb-b220-be8b65f856bf"
 					(reference "F1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 99.06 137.16 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "02897f0b-6070-457f-8a6a-3caa7d49afbe")
+		(property "Reference" "#PWR014"
+			(at 99.06 140.97 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 99.06 132.08 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 99.06 137.16 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 99.06 137.16 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+5V\""
+			(at 99.06 137.16 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "f8143e26-d440-4efc-bf3b-3b03ed1620c4")
+		)
+		(instances
+			(project "RemapperHub"
+				(path "/3c6719e6-e063-4dcb-b220-be8b65f856bf"
+					(reference "#PWR014")
 					(unit 1)
 				)
 			)
@@ -3314,6 +3511,72 @@
 	)
 	(symbol
 		(lib_id "power:GND")
+		(at 99.06 142.24 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "1bdb6931-a77f-4711-bdbc-5d60203858d4")
+		(property "Reference" "#PWR015"
+			(at 99.06 148.59 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 99.06 147.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 99.06 142.24 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 99.06 142.24 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 99.06 142.24 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "8e5ccb10-45c6-488c-b4a5-136f882ba027")
+		)
+		(instances
+			(project "RemapperHub"
+				(path "/3c6719e6-e063-4dcb-b220-be8b65f856bf"
+					(reference "#PWR015")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
 		(at 99.06 123.19 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -3441,6 +3704,72 @@
 			(project "RemapperHub"
 				(path "/3c6719e6-e063-4dcb-b220-be8b65f856bf"
 					(reference "R6")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 86.36 142.24 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "45a48461-fbe9-4e97-a890-ee257d1351fa")
+		(property "Reference" "#PWR012"
+			(at 86.36 148.59 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 86.36 147.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 86.36 142.24 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 86.36 142.24 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 86.36 142.24 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "f7767b97-f727-4590-b4a7-37c82c5c8da2")
+		)
+		(instances
+			(project "RemapperHub"
+				(path "/3c6719e6-e063-4dcb-b220-be8b65f856bf"
+					(reference "#PWR012")
 					(unit 1)
 				)
 			)
@@ -3864,6 +4193,76 @@
 			(project ""
 				(path "/3c6719e6-e063-4dcb-b220-be8b65f856bf"
 					(reference "R2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C_Small")
+		(at 99.06 139.7 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "68399259-3cd4-4869-8b70-bb165406c390")
+		(property "Reference" "C2"
+			(at 101.6 138.4362 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "22uF"
+			(at 101.6 140.9762 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+			(at 99.06 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 99.06 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 99.06 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "2"
+			(uuid "3d8453cf-fc80-4dc9-94ef-277803266d50")
+		)
+		(pin "1"
+			(uuid "07388c1b-750f-4513-abcb-e54dbcbf1894")
+		)
+		(instances
+			(project "RemapperHub"
+				(path "/3c6719e6-e063-4dcb-b220-be8b65f856bf"
+					(reference "C2")
 					(unit 1)
 				)
 			)
@@ -4400,6 +4799,142 @@
 			(project "RemapperHub"
 				(path "/3c6719e6-e063-4dcb-b220-be8b65f856bf"
 					(reference "R1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 86.36 137.16 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "c3637555-8ef6-4bef-8aed-b338d3e1404c")
+		(property "Reference" "#PWR013"
+			(at 86.36 140.97 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 86.36 132.08 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 86.36 137.16 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 86.36 137.16 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+5V\""
+			(at 86.36 137.16 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "e4d3faf9-f381-4c12-9333-fab449e7e53e")
+		)
+		(instances
+			(project "RemapperHub"
+				(path "/3c6719e6-e063-4dcb-b220-be8b65f856bf"
+					(reference "#PWR013")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C_Small")
+		(at 86.36 139.7 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "c83562c8-26e6-441c-b877-181456a60a3f")
+		(property "Reference" "C1"
+			(at 88.9 138.4362 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "22uF"
+			(at 88.9 140.9762 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+			(at 86.36 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 86.36 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 86.36 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "2"
+			(uuid "539a69c2-1de2-4977-8b4d-a412845a0388")
+		)
+		(pin "1"
+			(uuid "3a1137e7-685f-4da8-a2fb-4dc3631a37d5")
+		)
+		(instances
+			(project ""
+				(path "/3c6719e6-e063-4dcb-b220-be8b65f856bf"
+					(reference "C1")
 					(unit 1)
 				)
 			)
