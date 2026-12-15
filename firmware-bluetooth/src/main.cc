@@ -1030,11 +1030,17 @@ static void enable_usb(struct usbd_context* const ctx) {
 }
 
 
+
 static void usbd_msg_cb(struct usbd_context* const ctx, const struct usbd_msg* msg) {
     switch (msg->type) {
         case USBD_MSG_VBUS_READY:
             LOG_INF("VBUS ready");
             enable_usb(ctx);
+            k_work_reschedule(&bridge_sync_work, K_MSEC(500));
+            break;
+        case USBD_MSG_CONFIGURATION:
+            LOG_INF("USB configured");
+            k_work_reschedule(&bridge_sync_work, K_MSEC(200));
             break;
         case USBD_MSG_VBUS_REMOVED:
             LOG_INF("VBUS removed");
@@ -1416,6 +1422,13 @@ static void bridge_uart_isr(const struct device* dev, void* user_data) {
     }
 }
 
+static void bridge_sync_work_fn(struct k_work* work) {
+    uint8_t dummy = 0;
+    uart_bridge_send_frame(BridgeMsgType::SYNC_DEVICES, &dummy, 0);
+    LOG_INF("Sent SYNC_DEVICES to UART bridge");
+}
+static K_WORK_DELAYABLE_DEFINE(bridge_sync_work, bridge_sync_work_fn);
+
 static void bridge_uart_init() {
     k_mutex_init(&uart_tx_mutex);
     if (!device_is_ready(bridge_uart)) {
@@ -1425,8 +1438,7 @@ static void bridge_uart_init() {
     uart_irq_callback_user_data_set(bridge_uart, bridge_uart_isr, NULL);
     uart_irq_rx_enable(bridge_uart);
 
-     uint8_t dummy = 0;
-    uart_bridge_send_frame(BridgeMsgType::SYNC_DEVICES, &dummy, 0);
+    k_work_reschedule(&bridge_sync_work, K_MSEC(500));
 
     LOG_INF("UART bridge initialized at %d baud", UART_BRIDGE_BAUD);
 }

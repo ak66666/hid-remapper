@@ -1,8 +1,8 @@
 "Id";"Designator";"Footprint";"Quantity";"Designation";"Supplier and ref";
-1;"G***";"LeavesW311";1;"LOGO";;;
-2;"R4,R5,R1,R2,R6,R3";"R_1206_3216Metric";6;"15K";;;
-3;"J2,J3,J1";"629104190121";3;"USB_A";;;
-4;"F1";"Fuse_1206_3216Metric";1;"Polyfuse";;;
-5;"U2";"COMM-SMD_XIAO-NRF52840_1";1;"XIAO NRF52840";;;
-6;"U1";"COMM-SMD_RP2040-ZERO";1;"RP2040-ZERO";;;
-7;"S1";"SW_SKRPABE010";1;"BT_PAIR";;;
+1;"R4,R5,R1,R2,R6,R3";"R_1206_3216Metric";6;"15K";;;
+2;"J2,J3,J1";"629104190121";3;"USB_A";;;
+3;"F1";"Fuse_1206_3216Metric";1;"Polyfuse";;;
+4;"U2";"COMM-SMD_XIAO-NRF52840_1";1;"XIAO NRF52840";;;
+5;"U1";"XIAO_RP2040_SMD";1;"XIAO RP2040";;;
+6;"S1";"SW_SKRPABE010";1;"BT_PAIR";;;
+7;"R7";"R_1206_3216Metric";1;"0K";;;
