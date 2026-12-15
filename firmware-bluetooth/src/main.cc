@@ -1029,6 +1029,14 @@ static void enable_usb(struct usbd_context* const ctx) {
     }
 }
 
+static void uart_bridge_send_frame(BridgeMsgType type, const uint8_t* payload, uint16_t len);
+
+static void bridge_sync_work_fn(struct k_work* work) {
+    uint8_t dummy = 0;
+    uart_bridge_send_frame(BridgeMsgType::SYNC_DEVICES, &dummy, 0);
+    LOG_INF("Sent SYNC_DEVICES to UART bridge");
+}
+static K_WORK_DELAYABLE_DEFINE(bridge_sync_work, bridge_sync_work_fn);
 
 
 static void usbd_msg_cb(struct usbd_context* const ctx, const struct usbd_msg* msg) {
@@ -1421,13 +1429,6 @@ static void bridge_uart_isr(const struct device* dev, void* user_data) {
         }
     }
 }
-
-static void bridge_sync_work_fn(struct k_work* work) {
-    uint8_t dummy = 0;
-    uart_bridge_send_frame(BridgeMsgType::SYNC_DEVICES, &dummy, 0);
-    LOG_INF("Sent SYNC_DEVICES to UART bridge");
-}
-static K_WORK_DELAYABLE_DEFINE(bridge_sync_work, bridge_sync_work_fn);
 
 static void bridge_uart_init() {
     k_mutex_init(&uart_tx_mutex);
