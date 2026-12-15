@@ -109,6 +109,42 @@ static void led_update() {
     }
 }
 
+#elif defined(BRIDGE_XIAO_RP2040)
+
+#define BRIDGE_LED_PIN 17 // Red user LED (active-low; use 25 for Blue, 16 for Green)
+
+static volatile uint64_t led_off_at_us = 0;
+
+static void led_pulse(uint32_t duration_ms) {
+    if (duration_ms < 100) {
+        return; // Ignore 20 ms HID traffic flashes
+    }
+    gpio_put(BRIDGE_LED_PIN, 0); // Active-low ON
+    uint64_t target = time_us_64() + (uint64_t)duration_ms * 1000ULL;
+    if (target > led_off_at_us) {
+        led_off_at_us = target;
+    }
+}
+
+static void led_update() {
+    if (led_off_at_us != 0 && time_us_64() >= led_off_at_us) {
+        gpio_put(BRIDGE_LED_PIN, 1); // Active-low OFF
+        led_off_at_us = 0;
+    }
+}
+
+static void led_init() {
+    gpio_init(BRIDGE_LED_PIN);
+    gpio_set_dir(BRIDGE_LED_PIN, GPIO_OUT);
+    gpio_put(BRIDGE_LED_PIN, 1); // Start OFF
+    for (int i = 0; i < 3; i++) {
+        gpio_put(BRIDGE_LED_PIN, 0);
+        sleep_ms(80);
+        gpio_put(BRIDGE_LED_PIN, 1);
+        sleep_ms(80);
+    }
+}
+
 #else
 
 // Existing Pro Micro RP2040 GP17 single-color LED implementation stays untouched here
