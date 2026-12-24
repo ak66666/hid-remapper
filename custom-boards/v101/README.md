@@ -15,10 +15,10 @@ This variant of HID Remapper combines Bluetooth input devices (up to 8) with up 
 
 # Configuration
 
-The original configuration page works: https://www.remapper.org/config/
+This device works with the original configuration page: https://www.remapper.org/config/
 
 For password protection option: https://ak66666.github.io/hid-remapper/
-Mind if you set the password, the original configuration page will be able to see the configuration, but won't modify it.
+When password is set, the original configuration page will be able to see the configuration, but won't modify it.
 
 
 
