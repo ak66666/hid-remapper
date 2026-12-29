@@ -104,6 +104,13 @@ K_MSGQ_DEFINE(disconnected_q, sizeof(struct disconnected_type), CONFIG_BT_MAX_CO
 K_MSGQ_DEFINE(set_report_q, sizeof(struct set_report_type), 8, 4);
 ATOMIC_DEFINE(tick_pending, 1);
 
+ATOMIC_DEFINE(bonds_changed_pending, 1);
+
+static void notify_bonds_changed() {
+    atomic_set_bit(bonds_changed_pending, 0);
+}
+
+
 #define SW0_NODE DT_ALIAS(sw0)
 #if !DT_NODE_HAS_STATUS(SW0_NODE, okay)
 #error "Unsupported board: sw0 devicetree alias is not defined"
@@ -289,6 +296,7 @@ static void disconnect_conn(struct bt_conn* conn, void* data) {
 static void clear_bonds_work_fn(struct k_work* work) {
     if (CHK(bt_unpair(BT_ID_DEFAULT, &BT_ADDR_LE_ANY_))) {
         LOG_INF("Bonds cleared.");
+        notify_bonds_changed();
     } else {
         return;
     }
@@ -569,11 +577,16 @@ static void gatt_discover(struct bt_conn* conn) {
 
 static int64_t button_pressed_at;
 
+
 static void button_cb(const struct device* dev, struct gpio_callback* cb, uint32_t pins) {
     int button_state = gpio_pin_get(dev, button.pin);
     if (button_state) {
         button_pressed_at = k_uptime_get();
     } else {
+        if (!is_config_authorized()) {
+            LOG_WRN("Ignoring button press while configuration is password-locked");
+            return;
+        }
         if (k_uptime_get() - button_pressed_at > CLEAR_BONDS_BUTTON_PRESS_MS) {
             clear_bonds();
         } else {
@@ -581,6 +594,7 @@ static void button_cb(const struct device* dev, struct gpio_callback* cb, uint32
         }
     }
 }
+
 
 static void connected(struct bt_conn* conn, uint8_t conn_err) {
     char addr[BT_ADDR_LE_STR_LEN];
@@ -622,6 +636,7 @@ static void disconnected(struct bt_conn* conn, uint8_t reason) {
     CHK(k_msgq_put(&disconnected_q, &disconnected_item, K_NO_WAIT));
 
     count_connections();
+    notify_bonds_changed();
 
     k_work_reschedule(&scan_start_work, K_MSEC(SCAN_DELAY_MS));
 }
@@ -802,6 +817,7 @@ static void pairing_complete(struct bt_conn* conn, bool bonded) {
     char addr[BT_ADDR_LE_STR_LEN];
     bt_addr_le_to_str(bt_conn_get_dst(conn), addr, sizeof(addr));
     LOG_INF("%s, bonded=%d", addr, bonded);
+    notify_bonds_changed();
 }
 
 static void pairing_failed(struct bt_conn* conn, enum bt_security_err reason) {
@@ -1004,6 +1020,7 @@ static void enable_usb(struct usbd_context* const ctx) {
     }
 }
 
+
 static void usbd_msg_cb(struct usbd_context* const ctx, const struct usbd_msg* msg) {
     switch (msg->type) {
         case USBD_MSG_VBUS_READY:
@@ -1012,12 +1029,14 @@ static void usbd_msg_cb(struct usbd_context* const ctx, const struct usbd_msg* m
             break;
         case USBD_MSG_VBUS_REMOVED:
             LOG_INF("VBUS removed");
+            reset_auth_session();
             CHK(usbd_disable(ctx));
             break;
         default:
             break;
     }
 }
+
 
 static void descriptor_init() {
     our_descriptor = &our_descriptors[our_descriptor_number];
@@ -1094,8 +1113,23 @@ static void bt_init() {
     CHK(bt_enable(NULL));
 }
 
+
+
 static int remapper_settings_set(const char* name, size_t len, settings_read_cb read_cb, void* cb_arg) {
-    LOG_INF("len=%d", len);
+    LOG_INF("name=%s, len=%d", name ? name : "null", len);
+
+    if (name && strcmp(name, "auth") == 0) {
+        static uint8_t auth_buf[sizeof(persisted_auth_t)];
+        if (len != sizeof(persisted_auth_t)) {
+            return -EINVAL;
+        }
+        int bytes_read = read_cb(cb_arg, auth_buf, len);
+        if (bytes_read != sizeof(persisted_auth_t)) {
+            return bytes_read < 0 ? bytes_read : -EINVAL;
+        }
+        load_auth_config(auth_buf, len);
+        return 0;
+    }
 
     static uint8_t buffer[PERSISTED_CONFIG_SIZE];
 
@@ -1113,12 +1147,11 @@ static int remapper_settings_set(const char* name, size_t len, settings_read_cb 
         return -EINVAL;
     }
 
-    //    LOG_HEXDUMP_DBG(buffer, len, "");
-
     load_config(buffer);
 
     return 0;
 }
+
 
 static struct settings_handler our_settings_handlers = {
     .name = "remapper",
@@ -1129,6 +1162,12 @@ void do_persist_config(uint8_t* buffer) {
     LOG_INF("");
     CHK(settings_save_one("remapper/config", buffer, PERSISTED_CONFIG_SIZE));
 }
+
+void do_persist_auth(const uint8_t* buffer, size_t len) {
+    LOG_INF("");
+    CHK(settings_save_one("remapper/auth", buffer, len));
+}
+
 
 void reset_to_bootloader() {
 #if defined(CONFIG_BUILD_OUTPUT_UF2) && defined(CONFIG_RETAINED_MEM_NRF_GPREGRET)
@@ -1157,6 +1196,72 @@ void pair_new_device() {
 void clear_bonds() {
     k_work_submit(&clear_bonds_work);
 }
+
+struct bond_lookup_ctx {
+    uint32_t target_index;
+    uint32_t current_index;
+    bonded_device_response_t* out;
+};
+
+static void bond_lookup_cb(const struct bt_bond_info* info, void* user_data) {
+    struct bond_lookup_ctx* ctx = (struct bond_lookup_ctx*) user_data;
+    if (ctx->current_index == ctx->target_index) {
+        ctx->out->index = ctx->current_index;
+        ctx->out->addr_type = info->addr.type;
+        memcpy(ctx->out->addr, info->addr.a.val, 6);
+
+        struct bt_conn* conn = bt_conn_lookup_addr_le(BT_ID_DEFAULT, &info->addr);
+        if (conn) {
+            ctx->out->is_connected = 1;
+            bt_conn_unref(conn);
+        } else {
+            ctx->out->is_connected = 0;
+        }
+    }
+    ctx->current_index++;
+    ctx->out->total_count = ctx->current_index;
+}
+
+void get_bonded_device_info(uint32_t index, bonded_device_response_t* out) {
+    memset(out, 0, sizeof(bonded_device_response_t));
+    out->index = index;
+    struct bond_lookup_ctx ctx = {
+        .target_index = index,
+        .current_index = 0,
+        .out = out,
+    };
+    bt_foreach_bond(BT_ID_DEFAULT, bond_lookup_cb, &ctx);
+}
+
+struct unpair_single_ctx {
+    bt_addr_le_t addr;
+};
+
+static void unpair_single_work_fn(struct k_work* work);
+static struct unpair_single_ctx pending_unpair_ctx;
+static K_WORK_DEFINE(unpair_single_work, unpair_single_work_fn);
+
+static void unpair_single_work_fn(struct k_work* work) {
+    struct bt_conn* conn = bt_conn_lookup_addr_le(BT_ID_DEFAULT, &pending_unpair_ctx.addr);
+    if (conn) {
+        CHK(bt_conn_disconnect(conn, BT_HCI_ERR_REMOTE_USER_TERM_CONN));
+        bt_conn_unref(conn);
+    }
+    if (CHK(bt_unpair(BT_ID_DEFAULT, &pending_unpair_ctx.addr))) {
+        char addr_str[BT_ADDR_LE_STR_LEN];
+        bt_addr_le_to_str(&pending_unpair_ctx.addr, addr_str, sizeof(addr_str));
+        LOG_INF("Unpaired %s", addr_str);
+        notify_bonds_changed();
+    }
+    k_work_reschedule(&scan_start_work, K_MSEC(SCAN_DELAY_MS));
+}
+
+void unpair_single_device(uint8_t addr_type, const uint8_t addr[6]) {
+    pending_unpair_ctx.addr.type = addr_type;
+    memcpy(pending_unpair_ctx.addr.a.val, addr, 6);
+    k_work_submit(&unpair_single_work);
+}
+
 
 void my_mutexes_init() {
     for (int i = 0; i < (int8_t) MutexId::N; i++) {
@@ -1236,7 +1341,13 @@ int main() {
             }
         }
         if (!k_sem_take(&usb_sem1, K_NO_WAIT)) {
-            if (!send_monitor_report(do_send_report)) {
+          if (atomic_test_and_clear_bit(bonds_changed_pending, 0)) {
+             uint8_t notify_buf[2] = { REPORT_ID_BONDS_CHANGED, 1 };
+             if (!do_send_report(1, notify_buf, sizeof(notify_buf))) {
+                 atomic_set_bit(bonds_changed_pending, 0);
+                 k_sem_give(&usb_sem1);
+             }
+         } else if (!send_monitor_report(do_send_report)) {
                 k_sem_give(&usb_sem1);
             }
         }
