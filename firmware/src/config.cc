@@ -58,6 +58,10 @@ __attribute__((weak)) void unpair_single_device(uint8_t addr_type, const uint8_t
     (void) addr;
 }
 
+__attribute__((weak)) void get_unique_device_id(uint8_t out_id[8]) {
+    memset(out_id, 0, 8);
+}
+
 
 static bool verify_password_hash(const uint8_t* candidate) {
     uint8_t diff = 0;
@@ -998,6 +1002,12 @@ uint16_t handle_get_report1(uint8_t report_id, uint8_t* buffer, uint16_t reqlen)
                 get_bonded_device_info(requested_index, returned);
                 break;
             }
+            case ConfigCommand::GET_DEVICE_ID: {
+                uint8_t id[8] = { 0 };
+                get_unique_device_id(id);
+                memcpy(config_buffer->data, id, 8);
+                break;
+            }
             default:
                 return 0;
         }
@@ -1026,6 +1036,11 @@ void handle_set_report1(uint8_t report_id, uint8_t const* buffer, uint16_t bufsi
                     } else {
                         auth_session_unlocked = false;
                     }
+                    last_config_command = ConfigCommand::GET_AUTH_STATUS;
+                    break;
+                }
+                case ConfigCommand::LOCK_SESSION: {
+                    reset_auth_session();
                     last_config_command = ConfigCommand::GET_AUTH_STATUS;
                     break;
                 }
@@ -1275,6 +1290,10 @@ quirks.push_back(*quirk);
 my_mutex_exit(MutexId::QUIRKS);
 break;
 }
+              case ConfigCommand::GET_DEVICE_ID: {
+                  last_config_command = ConfigCommand::GET_DEVICE_ID;
+                  break;
+              }
 default:
 last_config_command = ConfigCommand::INVALID_COMMAND;
 break;
@@ -1283,3 +1302,5 @@ break;
         }
     }
 }
+
+

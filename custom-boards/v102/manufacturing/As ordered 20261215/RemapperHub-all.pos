@@ -1,0 +1,22 @@
+### Footprint positions - created on 2026-12-15T14:24:12-0500 ###
+### Printed by KiCad version 9.0.2
+## Unit = mm, Angle = deg.
+## Side : All
+# Ref     Val            Package                        PosX       PosY       Rot  Side
+C1        22uF           C_1206_3216Metric           82.7260   -87.6300  180.0000  top
+C2        22uF           C_1206_3216Metric          109.4740   -70.7620   90.0000  top
+F1        Polyfuse       Fuse_1206_3216Metric       106.7468   -70.7420   90.0000  top
+J1        USB_A          629104190121               128.1320   -89.9640    0.0000  top
+J2        USB_A          629104190121                89.4130   -89.9640    0.0000  top
+J3        USB_A          629104190121               108.7725   -89.9640    0.0000  top
+R1        15K            R_1206_3216Metric          112.1410   -83.3120   90.0000  top
+R2        15K            R_1206_3216Metric          120.7409   -88.2904    0.0000  top
+R3        15K            R_1206_3216Metric          116.0887   -88.2904    0.0000  top
+R4        15K            R_1206_3216Metric          101.5385   -88.2904    0.0000  top
+R5        15K            R_1206_3216Metric           96.8863   -88.2904    0.0000  top
+R6        15K            R_1206_3216Metric          104.3940   -83.3120  -90.0000  top
+R7        0K             R_1206_3216Metric          108.3310   -82.8040  180.0000  top
+S1        BT_PAIR        SW_SKRPABE010              106.8832   -76.4540  -90.0000  top
+U1        XIAO_RP2040    XIAO_RP2040_SMD            124.5740   -76.3360  -90.0000  top
+U2        XIAO_NRF52840  COMM-SMD_XIAO-NRF52840_1    92.3780   -76.2000   90.0000  top
+## End

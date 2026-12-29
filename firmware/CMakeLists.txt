@@ -305,3 +305,117 @@ add_fault_led(remapper_bt)
 pico_add_extra_outputs(remapper_bt)
 
 endif()
+
+# UART bridge for RP2040 + nice!nano combo unit
+add_executable(remapper_uart_bridge
+    src/remapper_uart_bridge.cc
+)
+
+target_include_directories(remapper_uart_bridge PRIVATE
+    src
+    src/tusb_config_bridge
+    ${PICO_PIO_USB_PATH}
+)
+
+target_link_libraries(remapper_uart_bridge
+    pico_stdlib
+    pico_multicore
+    hardware_pio
+    hardware_dma
+    tinyusb_host
+    tinyusb_board
+    tinyusb_pico_pio_usb
+)
+
+set(BRIDGE_PIO_USB_PINS "2;4;6" CACHE STRING "PIO-USB D+ pins for Port 1, 2, and 3")
+list(GET BRIDGE_PIO_USB_PINS 0 BRIDGE_DP1)
+list(GET BRIDGE_PIO_USB_PINS 1 BRIDGE_DP2)
+list(GET BRIDGE_PIO_USB_PINS 2 BRIDGE_DP3)
+
+target_compile_definitions(remapper_uart_bridge PRIVATE
+    PIO_USB_USE_TINYUSB
+    PICO_DEFAULT_PIO_USB_DP_PIN=${BRIDGE_DP1}
+    PICO_DEFAULT_PIO_USB_DP_PIN2=${BRIDGE_DP2}
+    PICO_DEFAULT_PIO_USB_DP_PIN3=${BRIDGE_DP3}
+    PIO_USB_ROOT_PORT_CNT=3
+)
+
+pico_set_binary_type(remapper_uart_bridge copy_to_ram)
+add_fault_led(remapper_uart_bridge)
+pico_add_extra_outputs(remapper_uart_bridge)
+
+
+# UART bridge for RP2040-ZERO + XIAO BLE combo unit
+add_executable(remapper_uart_bridge_zero
+    src/remapper_uart_bridge.cc
+    src/crc.cc
+)
+target_compile_definitions(remapper_uart_bridge_zero PRIVATE
+    BRIDGE_RP2040_ZERO=1
+)
+# Copy the exact same target_include_directories, target_link_libraries,
+# and pico_add_extra_outputs(remapper_uart_bridge_zero) as remapper_uart_bridge
+
+
+target_include_directories(remapper_uart_bridge_zero PRIVATE
+    src
+    src/tusb_config_bridge
+    ${PICO_PIO_USB_PATH}
+)
+
+target_link_libraries(remapper_uart_bridge_zero
+    pico_stdlib
+    pico_multicore
+    hardware_pio
+    hardware_dma
+    tinyusb_host
+    tinyusb_board
+    tinyusb_pico_pio_usb
+)
+
+target_compile_definitions(remapper_uart_bridge_zero PRIVATE
+    PIO_USB_USE_TINYUSB
+    PICO_DEFAULT_PIO_USB_DP_PIN=2
+    PICO_DEFAULT_PIO_USB_DP_PIN2=4
+    PICO_DEFAULT_PIO_USB_DP_PIN3=6
+    PIO_USB_ROOT_PORT_CNT=3
+)
+
+pico_set_binary_type(remapper_uart_bridge_zero copy_to_ram)
+add_fault_led(remapper_uart_bridge_zero)
+pico_add_extra_outputs(remapper_uart_bridge_zero)
+
+# UART bridge for XIAO RP2040 + XIAO BLE combo unit
+add_executable(remapper_uart_bridge_xiao
+    src/remapper_uart_bridge.cc
+    src/crc.cc
+)
+
+target_include_directories(remapper_uart_bridge_xiao PRIVATE
+    src
+    src/tusb_config_bridge
+    ${PICO_PIO_USB_PATH}
+)
+
+target_link_libraries(remapper_uart_bridge_xiao
+    pico_stdlib
+    pico_multicore
+    hardware_pio
+    hardware_dma
+    tinyusb_host
+    tinyusb_board
+    tinyusb_pico_pio_usb
+)
+
+target_compile_definitions(remapper_uart_bridge_xiao PRIVATE
+    BRIDGE_XIAO_RP2040=1
+    PIO_USB_USE_TINYUSB
+    PICO_DEFAULT_PIO_USB_DP_PIN=2
+    PICO_DEFAULT_PIO_USB_DP_PIN2=6
+    PICO_DEFAULT_PIO_USB_DP_PIN3=26
+    PIO_USB_ROOT_PORT_CNT=3
+)
+
+pico_set_binary_type(remapper_uart_bridge_xiao copy_to_ram)
+add_fault_led(remapper_uart_bridge_xiao)
+pico_add_extra_outputs(remapper_uart_bridge_xiao)

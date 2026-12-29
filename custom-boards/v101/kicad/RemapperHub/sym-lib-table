@@ -1,0 +1,7 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "Push Button C139797")(type "Legacy")(uri "C:/Users/ak/Documents/GitHub/hid-remapper/custom-boards/v101/kicad/JLCPCB Parts/Push Button C139797.lib")(options "")(descr ""))
+  (lib (name "RP2040-ZERO")(type "KiCad")(uri "C:/Users/ak/Documents/GitHub/hid-remapper/custom-boards/v101/kicad/RP2040-ZERO/RP2040-ZERO.kicad_sym")(options "")(descr ""))
+  (lib (name "XIAO_NRF52840")(type "KiCad")(uri "C:/Users/ak/Documents/GitHub/hid-remapper/custom-boards/v101/kicad/Seeed Studio XIAO NRF52840/XIAO_NRF52840.kicad_sym")(options "")(descr ""))
+  (lib (name "SKRPABE010")(type "KiCad")(uri "C:/Users/ak/Documents/GitHub/hid-remapper/custom-boards/v101/kicad/SKRPABE010 Button/symbol/SKRPABE010.kicad_sym")(options "")(descr ""))
+)

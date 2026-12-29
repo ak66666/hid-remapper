@@ -39,6 +39,14 @@
 #define USB_VID 0xCAFE
 #define USB_PID 0xBAF2
 
+#include "pico/unique_id.h"
+
+void get_unique_device_id(uint8_t out_id[8]) {
+    pico_unique_board_id_t board_id;
+    pico_get_unique_board_id(&board_id);
+    memcpy(out_id, board_id.id, 8);
+}
+
 tusb_desc_device_t desc_device = {
     .bLength = sizeof(tusb_desc_device_t),
     .bDescriptorType = TUSB_DESC_DEVICE,

@@ -22,6 +22,8 @@ The v7 board (not pictured above) is a companion device for accessibility contro
 
 The v8 board (not pictured above) has one 3.5mm TRRS jack that can be used for analog inputs. For example it could be used to add analog stick inputs to the Hori Flex controller. The jack also works for one or two digital buttons or switches. More information [here](v8).
 
+The v101 board is a BT+3xUSB input hub driven by Seeed Studio XIAO NRF52840 and RP2040-Zero. More information [here](v101). 
+
 ## How to order the boards
 
 The process of ordering the boards is the same for all versions. You go to JLCPCB's [website](https://jlcpcb.com/), upload the Gerber zip file, enable the "PCB Assembly" option and upload the BOM and CPL files. All the options can be left at their default values. Then click through the rest of the process, making sure that all the components are in stock.
