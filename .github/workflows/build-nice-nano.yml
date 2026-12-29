@@ -3,7 +3,7 @@ name: Build nice!nano & RP2040 Bridge Firmware
 on:
   push:
     branches:
-      - password_protection
+      - master
     paths-ignore:
       - 'custom-boards/**'
       - 'firmware-esp32s3/**'

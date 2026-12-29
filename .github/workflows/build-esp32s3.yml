@@ -3,7 +3,7 @@ name: Build ESP32-S3 Firmware (T-Dongle-S3)
 on:
   push:
     branches:
-      - password_protection
+      - master
     paths-ignore:
       - 'custom-boards/**'
       - 'firmware-bluetooth/**'
