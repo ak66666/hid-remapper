@@ -1,4 +1,4 @@
-  import crc32 from './crc.js';
+import crc32 from './crc.js';
 import usages from './usages.js';
 import examples from './examples.js';
 
@@ -1679,7 +1679,6 @@ function setup_examples() {
 }
 
 
-
 function device_buttons_set_disabled_state(state) {
     const is_connected = !state && (device != null);
     const can_write = is_connected && (!auth_state.password_enabled || auth_state.session_unlocked);
@@ -1838,132 +1837,6 @@ async function lock_device() {
     }
     busy = false;
 }
-
-async function hash_password_16(password) {
-    const encoded = new TextEncoder().encode(password);
-    const digest = await crypto.subtle.digest('SHA-256', encoded);
-    return new Uint8Array(digest).slice(0, 16);
-}
-
-async function refresh_auth_status() {
-    if (device == null) {
-        return;
-    }
-    try {
-        await send_feature_command(GET_AUTH_STATUS);
-        const [pw_enabled, unlocked] = await read_config_feature([UINT8, UINT8]);
-        auth_state.password_enabled = (pw_enabled !== 0);
-        auth_state.session_unlocked = (unlocked !== 0);
-    } catch (e) {
-        // Fallback if connected to stock firmware without auth commands
-        auth_state = { password_enabled: false, session_unlocked: true };
-    }
-    update_auth_ui();
-    device_buttons_set_disabled_state(device == null);
-}
-
-function update_auth_ui() {
-    const banner = document.getElementById("auth_banner");
-    const pw_card = document.getElementById("password_protection_container");
-    const remove_btn = document.getElementById("remove_password_btn");
-
-    if (device == null) {
-        banner.classList.add("d-none");
-        pw_card.classList.add("d-none");
-        return;
-    }
-
-    const locked = auth_state.password_enabled && !auth_state.session_unlocked;
-    banner.classList.toggle("d-none", !locked);
-    pw_card.classList.toggle("d-none", locked);
-    remove_btn.classList.toggle("d-none", !auth_state.password_enabled);
-    
-    render_bonded_devices();
-}
-
-async function unlock_device() {
-    if (device == null || busy) {
-        return;
-    }
-    const input = document.getElementById("unlock_password_input");
-    const password = input.value;
-    if (!password) {
-        display_error("Please enter a password.");
-        return;
-    }
-
-    busy = true;
-    clear_error();
-    try {
-        const hash = await hash_password_16(password);
-        const fields = Array.from(hash).map(b => [UINT8, b]);
-        await send_feature_command(UNLOCK_SESSION, fields);
-        const [pw_enabled, unlocked] = await read_config_feature([UINT8, UINT8]);
-        auth_state.password_enabled = (pw_enabled !== 0);
-        auth_state.session_unlocked = (unlocked !== 0);
-        if (!auth_state.session_unlocked) {
-            display_error("Incorrect password.");
-        } else {
-            input.value = "";
-        }
-        update_auth_ui();
-        device_buttons_set_disabled_state(false);
-    } catch (e) {
-        display_error(e);
-    }
-    busy = false;
-}
-
-async function set_device_password() {
-    if (device == null || busy) {
-        return;
-    }
-    const input = document.getElementById("new_password_input");
-    const password = input.value;
-    if (!password) {
-        display_error("Password cannot be empty.");
-        return;
-    }
-
-    busy = true;
-    clear_error();
-    try {
-        const hash = await hash_password_16(password);
-        const fields = [[UINT8, 1], ...Array.from(hash).map(b => [UINT8, b])];
-        await send_feature_command(SET_PASSWORD, fields);
-        const [pw_enabled, unlocked] = await read_config_feature([UINT8, UINT8]);
-        auth_state.password_enabled = (pw_enabled !== 0);
-        auth_state.session_unlocked = (unlocked !== 0);
-        input.value = "";
-        update_auth_ui();
-        device_buttons_set_disabled_state(false);
-    } catch (e) {
-        display_error(e);
-    }
-    busy = false;
-}
-
-async function remove_device_password() {
-    if (device == null || busy) {
-        return;
-    }
-
-    busy = true;
-    clear_error();
-    try {
-        const fields = [[UINT8, 0], ...new Array(16).fill(0).map(() => [UINT8, 0])];
-        await send_feature_command(SET_PASSWORD, fields);
-        const [pw_enabled, unlocked] = await read_config_feature([UINT8, UINT8]);
-        auth_state.password_enabled = (pw_enabled !== 0);
-        auth_state.session_unlocked = (unlocked !== 0);
-        update_auth_ui();
-        device_buttons_set_disabled_state(false);
-    } catch (e) {
-        display_error(e);
-    }
-    busy = false;
-}
-
 
 function bluetooth_buttons_set_visibility(visible) {
     document.getElementById("pair_new_device_container").classList.toggle("d-none", !visible);
